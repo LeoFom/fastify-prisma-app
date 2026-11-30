@@ -25,6 +25,7 @@ const schemas = {
   ProfilePatch: contract.profilePatch,
   QuoteDTO: contract.quoteDTO,
   ProductQuery: contract.productQuery,
+  AdminProductQuery: contract.adminProductQuery,
   ReservedCartWrite: contract.reservedCartWrite,
   ReservedCheckoutWrite: contract.reservedCheckoutWrite,
 }
@@ -45,7 +46,8 @@ const document = {
   info: {
     title: 'Coffeo API contract',
     version: '1.0.0',
-    description: 'C1.1 contract. Cart, checkout, and admin writes are reserved and return 501.',
+    description:
+      'Versioned catalog and profile contract. Cart and checkout writes remain reserved.',
   },
   servers: [{ url: '/v1' }],
   'x-contract-source-sha256': sha256,
@@ -143,6 +145,26 @@ const document = {
       },
     },
     '/admin/products': {
+      get: {
+        operationId: 'listAdminProducts',
+        description: 'Admin catalog including inactive products; filtered and paginated.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'q', in: 'query', schema: { type: 'string' } },
+          { name: 'category', in: 'query', schema: { type: 'string' } },
+          { name: 'roast', in: 'query', schema: { type: 'string' } },
+          { name: 'status', in: 'query', schema: { type: 'string' } },
+          { name: 'sort', in: 'query', schema: { type: 'string' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'pageSize', in: 'query', schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': response('ProductsResponse', 'Admin products'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+        },
+      },
       post: {
         operationId: 'createProduct',
         description: 'Create one sellable SKU and optional coffee details atomically.',

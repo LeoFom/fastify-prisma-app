@@ -278,6 +278,10 @@ model Product {
   orderItems OrderItem[]
 
   @@index([category])
+  @@index([isActive, createdAt, id])
+  @@index([isActive, price, id])
+  @@index([category, createdAt, id])
+  @@index([createdAt, id])
   @@index([brandId])
 
   @@map("products")

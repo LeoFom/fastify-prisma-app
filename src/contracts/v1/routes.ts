@@ -1,17 +1,15 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { Prisma } from '@prisma/client'
 import { prisma } from '../../config/prisma'
 import { sendMappedError } from '../../shared/http/errors'
 import { authMiddleware } from '../../shared/plugins/auth'
 import { adminMiddleware } from '../../shared/plugins/admin'
 import { ProductWriteController } from '../../modules/product/product-write.controller'
+import { ProductListController } from '../../modules/product/product-list.controller'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
-  productQuery,
   productSlugParam,
   productResponse,
-  productsResponse,
   profilePatch,
   profileResponse,
   reservedCartWrite,
@@ -31,6 +29,7 @@ function fail(
 
 export async function v1Routes(app: FastifyInstance) {
   const productWrites = new ProductWriteController()
+  const productList = new ProductListController()
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -65,46 +64,12 @@ export async function v1Routes(app: FastifyInstance) {
     fail(reply, request, 404, 'NOT_FOUND', 'Resource not found'),
   )
 
-  app.get('/products', async (request, reply) => {
-    const query = productQuery.parse(request.query)
-    const where: Prisma.ProductWhereInput = {
-      isActive: true,
-      ...(query.category ? { category: query.category } : {}),
-      ...(query.roast ? { coffeeDetails: { roast: query.roast } } : {}),
-      ...(query.q
-        ? {
-            OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { description: { contains: query.q, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    }
-    const orderBy: Prisma.ProductOrderByWithRelationInput[] =
-      query.sort === 'name'
-        ? [{ name: 'asc' }, { id: 'asc' }]
-        : query.sort === 'price_asc'
-          ? [{ price: 'asc' }, { id: 'asc' }]
-          : query.sort === 'price_desc'
-            ? [{ price: 'desc' }, { id: 'asc' }]
-            : [{ createdAt: 'desc' }, { id: 'asc' }]
-    const [total, rows] = await Promise.all([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
-        where,
-        include: productInclude,
-        orderBy,
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
-      }),
-    ])
-    return reply.send(
-      productsResponse.parse({
-        data: rows.map(toProductDTO),
-        page: { number: query.page, size: query.pageSize, total },
-      }),
-    )
-  })
+  app.get('/products', productList.publicList)
+  app.get(
+    '/admin/products',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    productList.adminList,
+  )
 
   app.get('/products/:id', async (request, reply) => {
     const { id } = productIdParam.parse(request.params)

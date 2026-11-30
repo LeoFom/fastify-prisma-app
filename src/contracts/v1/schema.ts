@@ -152,9 +152,12 @@ export const productQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),
   category: category.optional(),
   roast: z.enum(['Light', 'Medium', 'Dark']).optional(),
-  sort: z.enum(['newest', 'name', 'price_asc', 'price_desc']).default('newest'),
-  page: z.coerce.number().int().positive().default(1),
+  sort: z.enum(['newest', 'oldest', 'name', 'price_asc', 'price_desc']).default('newest'),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
+})
+export const adminProductQuery = productQuery.extend({
+  status: z.enum(['all', 'active', 'inactive']).default('all'),
 })
 export const productIdParam = z.strictObject({ id: uuid })
 export const productSlugParam = z.strictObject({ slug: z.string().min(1).max(200) })
