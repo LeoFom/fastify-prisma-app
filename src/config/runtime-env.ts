@@ -27,6 +27,12 @@ const schema = z
       (value) => (value === '' ? undefined : value),
       z.string().min(1).optional(),
     ),
+    AUTH_LOGIN_MAX: z.coerce.number().int().min(1).max(1000).default(20),
+    AUTH_LOGIN_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(900),
+    AUTH_REFRESH_MAX: z.coerce.number().int().min(1).max(1000).default(60),
+    AUTH_REFRESH_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(300),
+    AUTH_REGISTER_MAX: z.coerce.number().int().min(1).max(10000).default(300),
+    AUTH_REGISTER_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(3600),
   })
   .superRefine((value, context) => {
     if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {

@@ -1,27 +1,26 @@
 import { FastifyInstance } from 'fastify'
-import {AuthController} from './auth.controller'
-import {authMiddleware} from "../../shared/plugins/auth";
+import { AuthController } from './auth.controller'
+import { authMiddleware } from '../../shared/plugins/auth'
+import { authRateLimit } from './auth-rate-limit'
 
 const authController = new AuthController()
 
-export async function authRoutes(
-  app: FastifyInstance
-) {
+export async function authRoutes(app: FastifyInstance) {
+  const rateLimit = authRateLimit()
 
   app.get(
     '/me',
     {
-      preHandler: authMiddleware
+      preHandler: authMiddleware,
     },
-    authController.me
+    authController.me,
   )
 
-  app.post('/register', authController.register)
+  app.post('/register', { preHandler: rateLimit.register }, authController.register)
 
-  app.post('/log-in', authController.login)
+  app.post('/log-in', { preHandler: rateLimit.login }, authController.login)
 
   app.post('/logout', authController.logout)
 
-  app.post('/refresh', authController.refresh)
-
+  app.post('/refresh', { preHandler: rateLimit.refresh }, authController.refresh)
 }

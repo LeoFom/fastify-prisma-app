@@ -26,12 +26,17 @@ Both health endpoints are public and contain no credentials. Other routes requir
 | `NODE_ENV`                                          | `production` on Render                                                          |
 | `NOVA_POSHTA_API_KEY`                               | Optional until Nova Poshta delivery is enabled                                  |
 | `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` | Optional initial admin creation; password minimum 12 characters                 |
+| `AUTH_LOGIN_MAX`, `AUTH_LOGIN_WINDOW_SECONDS`       | Optional login attempts per normalized email; defaults 20 per 15 minutes        |
+| `AUTH_REFRESH_MAX`, `AUTH_REFRESH_WINDOW_SECONDS`   | Optional refresh attempts per verified session; defaults 60 per 5 minutes       |
+| `AUTH_REGISTER_MAX`, `AUTH_REGISTER_WINDOW_SECONDS` | Optional global registration cap; defaults 300 per hour                         |
 
 Generate secrets with a password manager or `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Do not place secrets in public `NEXT_PUBLIC_*` variables or Git. Add values directly to Render/Vercel settings.
 
 Admin bootstrap creates a new admin only when no admin exists. It does not promote an existing registration with the same email. After the first successful login, remove the bootstrap password from the Render environment. No default admin credentials or seeded production customer/product data are provided.
 
 Public registration accepts exactly `email` and `password`, always persists `Customer`, and rejects extra fields with HTTP 400. The legacy `ADMIN_EMAIL` variable has no effect. Administrative provisioning is separate from public registration; see [the registration security decision](docs/adr/003-public-registration-role.md). Existing roles are not rewritten by this change.
+
+C1.5 rate limits are in-memory per API process. They return `429 RATE_LIMITED` with `Retry-After` and reset on process restart. They are suitable for the current single Render instance, not a distributed protection guarantee; see [C1.5 limits](docs/C1_5_ABUSE_VALIDATION_UA.md). The API does not trust `X-Forwarded-For` for these limits.
 
 The old tracked `src/config/env.ts` was removed from `dev`, and credential literals were removed from current legacy `main` on 2026-11-24. Historical commits may still contain them. The owner confirmed removal of the Nodemailer access and decided to delete MongoDB; other historical revocations were deferred. Provider state is not independently verified. See [the credential decision record](docs/security/C0_3_STATUS_UA.md). No historical credentials are used for this deployment.
 
