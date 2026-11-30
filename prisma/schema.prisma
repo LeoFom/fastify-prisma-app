@@ -210,7 +210,7 @@ model CoffeeDetails {
 
   processingMethod ProcessingMethod?
 
-  scaScore Decimal? @db.Decimal(4,2)
+  scaScore Decimal? @db.Decimal(5,2)
 
   arabicaPercent Int?
   robustaPercent  Int?

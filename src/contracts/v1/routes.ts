@@ -4,6 +4,7 @@ import { prisma } from '../../config/prisma'
 import { sendMappedError } from '../../shared/http/errors'
 import { authMiddleware } from '../../shared/plugins/auth'
 import { adminMiddleware } from '../../shared/plugins/admin'
+import { ProductWriteController } from '../../modules/product/product-write.controller'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -29,6 +30,7 @@ function fail(
 }
 
 export async function v1Routes(app: FastifyInstance) {
+  const productWrites = new ProductWriteController()
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -164,18 +166,11 @@ export async function v1Routes(app: FastifyInstance) {
   app.post(
     '/admin/products',
     { preHandler: [authMiddleware, adminMiddleware] },
-    async (request, reply) => {
-      // Product writes need C2 stock and coffee detail invariants. Reject the
-      // entire operation; never silently drop submitted fields.
-      if (request.body === undefined)
-        return fail(reply, request, 400, 'VALIDATION_FAILED', 'Body is required')
-      return fail(
-        reply,
-        request,
-        501,
-        'FEATURE_NOT_AVAILABLE',
-        'Product writes are not available in v1 yet',
-      )
-    },
+    productWrites.create,
+  )
+  app.patch(
+    '/admin/products/:id',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    productWrites.patch,
   )
 }

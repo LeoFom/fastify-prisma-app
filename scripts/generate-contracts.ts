@@ -14,6 +14,10 @@ const schemas = {
   OrderItemDTO: contract.orderItemDTO,
   Pagination: contract.page,
   ProductDTO: contract.productDTO,
+  ProductCreateInput: contract.productCreateInput,
+  ProductPatchInput: contract.productPatchInput,
+  CoffeeDetailsCreateInput: contract.coffeeDetailsCreateInput,
+  CoffeeDetailsPatchInput: contract.coffeeDetailsPatchInput,
   ProductResponse: contract.productResponse,
   ProductsResponse: contract.productsResponse,
   ProfileDTO: contract.profileDTO,
@@ -140,14 +144,41 @@ const document = {
     },
     '/admin/products': {
       post: {
-        operationId: 'reservedProductWrite',
-        description: 'Reserved for C2. Returns 501 for authenticated admin.',
+        operationId: 'createProduct',
+        description: 'Create one sellable SKU and optional coffee details atomically.',
         security: [{ sessionCookie: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('ProductCreateInput') } },
+        },
         responses: {
+          '201': response('ProductResponse', 'Created product'),
           '400': errorResponse,
           '401': errorResponse,
           '403': errorResponse,
-          '501': errorResponse,
+          '409': errorResponse,
+        },
+      },
+    },
+    '/admin/products/{id}': {
+      patch: {
+        operationId: 'patchProduct',
+        description: 'Patch product and coffee details if expectedRevision matches.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('ProductPatchInput') } },
+        },
+        responses: {
+          '200': response('ProductResponse', 'Updated product'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '404': errorResponse,
+          '409': errorResponse,
         },
       },
     },

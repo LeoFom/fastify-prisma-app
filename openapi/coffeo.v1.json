@@ -6,7 +6,7 @@
     "description": "C1.1 contract. Cart, checkout, and admin writes are reserved and return 501."
   },
   "servers": [{ "url": "/v1" }],
-  "x-contract-source-sha256": "29a145c86f5099b112365050b941cad3cb06354666b712312ed6d887217fe971",
+  "x-contract-source-sha256": "1f59e02344e7331af30c19224ed838066794ed52c597e0d3ad4a516f76b10877",
   "components": {
     "securitySchemes": {
       "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "accessToken" }
@@ -1141,6 +1141,520 @@
         ],
         "additionalProperties": false
       },
+      "ProductCreateInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+              },
+              { "type": "null" }
+            ]
+          },
+          "description": {
+            "anyOf": [{ "type": "string", "maxLength": 10000 }, { "type": "null" }]
+          },
+          "imageUrl": {
+            "anyOf": [{ "type": "string", "maxLength": 2048, "format": "uri" }, { "type": "null" }]
+          },
+          "category": { "type": "string", "enum": ["Coffee", "Equipment", "Merchandise"] },
+          "priceMinor": { "type": "integer", "minimum": 0, "maximum": 9999999999 },
+          "currency": { "type": "string", "const": "UAH" },
+          "isActive": { "type": "boolean" },
+          "initialStockQuantity": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "coffeeDetails": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "coffeeType": {
+                    "type": "string",
+                    "enum": ["Beans", "Ground", "Drip", "Capsules"]
+                  },
+                  "roast": {
+                    "anyOf": [
+                      { "type": "string", "enum": ["Light", "Medium", "Dark"] },
+                      { "type": "null" }
+                    ]
+                  },
+                  "originCountry": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "region": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "farm": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "processingStation": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "variety": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "altitudeMin": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "altitudeMax": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "processingMethod": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["Washed", "Natural", "Honey", "Anaerobic", "SemiWashed"]
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "scaScore": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:\\d{1,2}(?:\\.\\d{1,2})?|100(?:\\.0{1,2})?)$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "arabicaPercent": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "robustaPercent": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "weightGrams": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 1, "maximum": 100000 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "roastDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "flavorNotes": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+                  },
+                  "brewingMethods": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Espresso",
+                        "Filter",
+                        "V60",
+                        "Aeropress",
+                        "Chemex",
+                        "Moka",
+                        "Turkish",
+                        "FrenchPress"
+                      ]
+                    }
+                  }
+                },
+                "required": ["coffeeType"],
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "priceMinor",
+          "currency",
+          "isActive",
+          "initialStockQuantity"
+        ],
+        "additionalProperties": false
+      },
+      "ProductPatchInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "expectedRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+              },
+              { "type": "null" }
+            ]
+          },
+          "description": {
+            "anyOf": [{ "type": "string", "maxLength": 10000 }, { "type": "null" }]
+          },
+          "imageUrl": {
+            "anyOf": [{ "type": "string", "maxLength": 2048, "format": "uri" }, { "type": "null" }]
+          },
+          "category": { "type": "string", "enum": ["Coffee", "Equipment", "Merchandise"] },
+          "priceMinor": { "type": "integer", "minimum": 0, "maximum": 9999999999 },
+          "currency": { "type": "string", "const": "UAH" },
+          "isActive": { "type": "boolean" },
+          "coffeeDetails": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "coffeeType": {
+                    "type": "string",
+                    "enum": ["Beans", "Ground", "Drip", "Capsules"]
+                  },
+                  "roast": {
+                    "anyOf": [
+                      { "type": "string", "enum": ["Light", "Medium", "Dark"] },
+                      { "type": "null" }
+                    ]
+                  },
+                  "originCountry": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "region": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "farm": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "processingStation": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "variety": {
+                    "anyOf": [
+                      { "type": "string", "minLength": 1, "maxLength": 120 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "altitudeMin": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "altitudeMax": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 10000 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "processingMethod": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["Washed", "Natural", "Honey", "Anaerobic", "SemiWashed"]
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "scaScore": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:\\d{1,2}(?:\\.\\d{1,2})?|100(?:\\.0{1,2})?)$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "arabicaPercent": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "robustaPercent": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 0, "maximum": 100 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "weightGrams": {
+                    "anyOf": [
+                      { "type": "integer", "minimum": 1, "maximum": 100000 },
+                      { "type": "null" }
+                    ]
+                  },
+                  "roastDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "flavorNotes": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+                  },
+                  "brewingMethods": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Espresso",
+                        "Filter",
+                        "V60",
+                        "Aeropress",
+                        "Chemex",
+                        "Moka",
+                        "Turkish",
+                        "FrenchPress"
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["expectedRevision"],
+        "additionalProperties": false
+      },
+      "CoffeeDetailsCreateInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "coffeeType": { "type": "string", "enum": ["Beans", "Ground", "Drip", "Capsules"] },
+          "roast": {
+            "anyOf": [{ "type": "string", "enum": ["Light", "Medium", "Dark"] }, { "type": "null" }]
+          },
+          "originCountry": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }]
+          },
+          "region": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "farm": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "processingStation": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "variety": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "altitudeMin": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 10000 }, { "type": "null" }]
+          },
+          "altitudeMax": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 10000 }, { "type": "null" }]
+          },
+          "processingMethod": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["Washed", "Natural", "Honey", "Anaerobic", "SemiWashed"]
+              },
+              { "type": "null" }
+            ]
+          },
+          "scaScore": {
+            "anyOf": [
+              { "type": "string", "pattern": "^(?:\\d{1,2}(?:\\.\\d{1,2})?|100(?:\\.0{1,2})?)$" },
+              { "type": "null" }
+            ]
+          },
+          "arabicaPercent": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
+          },
+          "robustaPercent": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
+          },
+          "weightGrams": {
+            "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 100000 }, { "type": "null" }]
+          },
+          "roastDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              { "type": "null" }
+            ]
+          },
+          "flavorNotes": {
+            "maxItems": 20,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+          },
+          "brewingMethods": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Espresso",
+                "Filter",
+                "V60",
+                "Aeropress",
+                "Chemex",
+                "Moka",
+                "Turkish",
+                "FrenchPress"
+              ]
+            }
+          }
+        },
+        "required": ["coffeeType"],
+        "additionalProperties": false
+      },
+      "CoffeeDetailsPatchInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "coffeeType": { "type": "string", "enum": ["Beans", "Ground", "Drip", "Capsules"] },
+          "roast": {
+            "anyOf": [{ "type": "string", "enum": ["Light", "Medium", "Dark"] }, { "type": "null" }]
+          },
+          "originCountry": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }]
+          },
+          "region": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "farm": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "processingStation": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "variety": {
+            "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+          },
+          "altitudeMin": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 10000 }, { "type": "null" }]
+          },
+          "altitudeMax": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 10000 }, { "type": "null" }]
+          },
+          "processingMethod": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["Washed", "Natural", "Honey", "Anaerobic", "SemiWashed"]
+              },
+              { "type": "null" }
+            ]
+          },
+          "scaScore": {
+            "anyOf": [
+              { "type": "string", "pattern": "^(?:\\d{1,2}(?:\\.\\d{1,2})?|100(?:\\.0{1,2})?)$" },
+              { "type": "null" }
+            ]
+          },
+          "arabicaPercent": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
+          },
+          "robustaPercent": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 100 }, { "type": "null" }]
+          },
+          "weightGrams": {
+            "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 100000 }, { "type": "null" }]
+          },
+          "roastDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              { "type": "null" }
+            ]
+          },
+          "flavorNotes": {
+            "maxItems": 20,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+          },
+          "brewingMethods": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Espresso",
+                "Filter",
+                "V60",
+                "Aeropress",
+                "Chemex",
+                "Moka",
+                "Turkish",
+                "FrenchPress"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "ProductResponse": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2082,10 +2596,22 @@
     },
     "/admin/products": {
       "post": {
-        "operationId": "reservedProductWrite",
-        "description": "Reserved for C2. Returns 501 for authenticated admin.",
+        "operationId": "createProduct",
+        "description": "Create one sellable SKU and optional coffee details atomically.",
         "security": [{ "sessionCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProductCreateInput" } }
+          }
+        },
         "responses": {
+          "201": {
+            "description": "Created product",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProductResponse" } }
+            }
+          },
           "400": {
             "description": "Structured error",
             "content": {
@@ -2104,7 +2630,66 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
             }
           },
-          "501": {
+          "409": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          }
+        }
+      }
+    },
+    "/admin/products/{id}": {
+      "patch": {
+        "operationId": "patchProduct",
+        "description": "Patch product and coffee details if expectedRevision matches.",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProductPatchInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated product",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProductResponse" } }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "403": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "404": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "409": {
             "description": "Structured error",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }

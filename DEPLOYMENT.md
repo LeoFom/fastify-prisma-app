@@ -26,6 +26,7 @@ Both health endpoints are public and contain no credentials. Other routes requir
 | `NODE_ENV`                                          | `production` on Render                                                          |
 | `NOVA_POSHTA_API_KEY`                               | Optional until Nova Poshta delivery is enabled                                  |
 | `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` | Optional initial admin creation; password minimum 12 characters                 |
+| `PRODUCT_IMAGE_HOSTS`                               | Optional comma-separated exact image hostnames for new product writes           |
 | `AUTH_LOGIN_MAX`, `AUTH_LOGIN_WINDOW_SECONDS`       | Optional login attempts per normalized email; defaults 20 per 15 minutes        |
 | `AUTH_REFRESH_MAX`, `AUTH_REFRESH_WINDOW_SECONDS`   | Optional refresh attempts per verified session; defaults 60 per 5 minutes       |
 | `AUTH_REGISTER_MAX`, `AUTH_REGISTER_WINDOW_SECONDS` | Optional global registration cap; defaults 300 per hour                         |

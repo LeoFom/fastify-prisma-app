@@ -8,6 +8,17 @@ type Failure = {
   fieldErrors: Record<string, string[]>
   retryAfter?: number
 }
+
+export class DomainError extends Error {
+  constructor(
+    public readonly statusCode: number,
+    public readonly code: string,
+    message: string,
+    public readonly fieldErrors: Record<string, string[]> = {},
+  ) {
+    super(message)
+  }
+}
 const unavailableCodes = new Set([
   'P1001',
   'P1002',
@@ -49,6 +60,13 @@ export function isDatabaseUnavailable(value: unknown): boolean {
 }
 
 export function classifyError(error: unknown): Failure {
+  if (error instanceof DomainError)
+    return {
+      status: error.statusCode,
+      code: error.code,
+      message: error.message,
+      fieldErrors: error.fieldErrors,
+    }
   if (error instanceof ZodError) {
     const fieldErrors: Record<string, string[]> = {}
     for (const issue of error.issues) {

@@ -158,6 +158,126 @@ export const productQuery = z.strictObject({
 })
 export const productIdParam = z.strictObject({ id: uuid })
 export const productSlugParam = z.strictObject({ slug: z.string().min(1).max(200) })
+
+const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable().optional()
+const percent = z.number().int().min(0).max(100).nullable().optional()
+const altitude = z.number().int().min(0).max(10000).nullable().optional()
+const flavorNotes = z
+  .array(z.string().trim().min(1).max(60))
+  .max(20)
+  .refine(
+    (notes) => new Set(notes.map((note) => note.toLocaleLowerCase('uk-UA'))).size === notes.length,
+  )
+  .optional()
+const brewingMethods = z
+  .array(
+    z.enum(['Espresso', 'Filter', 'V60', 'Aeropress', 'Chemex', 'Moka', 'Turkish', 'FrenchPress']),
+  )
+  .max(8)
+  .refine((methods) => new Set(methods).size === methods.length)
+  .optional()
+const scaScore = z
+  .string()
+  .regex(/^(?:\d{1,2}(?:\.\d{1,2})?|100(?:\.0{1,2})?)$/)
+  .nullable()
+  .optional()
+const coffeeWriteFields = {
+  roast: z.enum(['Light', 'Medium', 'Dark']).nullable().optional(),
+  originCountry: optionalText(100),
+  region: optionalText(120),
+  farm: optionalText(120),
+  processingStation: optionalText(120),
+  variety: optionalText(120),
+  altitudeMin: altitude,
+  altitudeMax: altitude,
+  processingMethod: z
+    .enum(['Washed', 'Natural', 'Honey', 'Anaerobic', 'SemiWashed'])
+    .nullable()
+    .optional(),
+  scaScore,
+  arabicaPercent: percent,
+  robustaPercent: percent,
+  weightGrams: z.number().int().min(1).max(100000).nullable().optional(),
+  roastDate: isoDate.nullable().optional(),
+  flavorNotes,
+  brewingMethods,
+}
+export const coffeeDetailsCreateInput = z.strictObject({
+  coffeeType: z.enum(['Beans', 'Ground', 'Drip', 'Capsules']),
+  ...coffeeWriteFields,
+})
+export const coffeeDetailsPatchInput = z
+  .strictObject({
+    coffeeType: z.enum(['Beans', 'Ground', 'Drip', 'Capsules']).optional(),
+    ...coffeeWriteFields,
+  })
+  .refine((value) => Object.keys(value).length > 0, 'At least one coffee field is required')
+
+const imageUrlWrite = z
+  .url()
+  .max(2048)
+  .refine((value) => {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password
+  }, 'An HTTPS image URL is required')
+  .nullable()
+  .optional()
+const productWriteFields = {
+  name: z.string().trim().min(2).max(160),
+  sku: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .min(1)
+    .max(64)
+    .regex(/^[A-Z0-9][A-Z0-9._-]*$/)
+    .nullable()
+    .optional(),
+  description: z.string().max(10000).nullable().optional(),
+  imageUrl: imageUrlWrite,
+  category,
+  priceMinor: minor.max(9_999_999_999),
+  currency: z.literal('UAH'),
+  isActive: z.boolean(),
+}
+export const productCreateInput = z
+  .strictObject({
+    ...productWriteFields,
+    initialStockQuantity: z.number().int().min(0).max(1_000_000).default(0),
+    coffeeDetails: coffeeDetailsCreateInput.nullable().optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.category === 'Coffee' && !value.coffeeDetails)
+      context.addIssue({
+        code: 'custom',
+        path: ['coffeeDetails'],
+        message: 'Coffee details are required',
+      })
+    if (value.category !== 'Coffee' && value.coffeeDetails)
+      context.addIssue({
+        code: 'custom',
+        path: ['coffeeDetails'],
+        message: 'Only coffee may have coffee details',
+      })
+  })
+
+export const productPatchInput = z
+  .strictObject({
+    expectedRevision: z.number().int().nonnegative(),
+    name: productWriteFields.name.optional(),
+    sku: productWriteFields.sku,
+    description: productWriteFields.description,
+    imageUrl: imageUrlWrite,
+    category: category.optional(),
+    priceMinor: productWriteFields.priceMinor.optional(),
+    currency: z.literal('UAH').optional(),
+    isActive: z.boolean().optional(),
+    coffeeDetails: coffeeDetailsPatchInput.nullable().optional(),
+  })
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== 'expectedRevision'),
+    'A change is required',
+  )
 export const reservedCartWrite = z.strictObject({
   productId: uuid,
   quantity: z.number().int().positive(),
@@ -185,3 +305,7 @@ export type QuoteDTO = z.infer<typeof quoteDTO>
 export type OrderDTO = z.infer<typeof orderDTO>
 export type ProfileDTO = z.infer<typeof profileDTO>
 export type ApiError = z.infer<typeof apiError>
+export type ProductCreateInput = z.infer<typeof productCreateInput>
+export type ProductPatchInput = z.infer<typeof productPatchInput>
+export type CoffeeDetailsCreateInput = z.infer<typeof coffeeDetailsCreateInput>
+export type CoffeeDetailsPatchInput = z.infer<typeof coffeeDetailsPatchInput>
