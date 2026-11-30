@@ -19,6 +19,18 @@ export type PatchResult =
 export class ProductWriteRepository {
   constructor(private readonly db: PrismaClient = prisma) {}
 
+  async skuExists(sku: string, excludeId?: string): Promise<boolean> {
+    return (
+      (await this.db.product.count({
+        where: { sku, ...(excludeId ? { id: { not: excludeId } } : {}) },
+      })) > 0
+    )
+  }
+
+  async slugExists(slug: string): Promise<boolean> {
+    return (await this.db.product.count({ where: { slug } })) > 0
+  }
+
   async create(data: Prisma.ProductCreateInput): Promise<ProductRecord> {
     return this.db.$transaction(async (tx) => {
       const created = await tx.product.create({ data })

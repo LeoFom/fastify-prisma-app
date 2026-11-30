@@ -82,16 +82,8 @@ function coffeePatchData(details: CoffeeDetailsPatchInput): Prisma.CoffeeDetails
   }
 }
 
-function isUniqueErrorFor(error: unknown, field: string): boolean {
-  if (!error || typeof error !== 'object' || !('code' in error) || error.code !== 'P2002')
-    return false
-  const target =
-    'meta' in error && error.meta && typeof error.meta === 'object' && 'target' in error.meta
-      ? error.meta.target
-      : undefined
-  return Array.isArray(target)
-    ? target.includes(field)
-    : typeof target === 'string' && target.includes(field)
+function isUniqueError(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'P2002')
 }
 
 function baseSlug(name: string): string {
@@ -131,9 +123,11 @@ export class ProductWriteService {
       try {
         return await this.repository.create(data)
       } catch (error) {
-        if (isUniqueErrorFor(error, 'slug')) continue
-        if (isUniqueErrorFor(error, 'sku'))
-          throw new DomainError(409, 'SKU_CONFLICT', 'SKU already exists')
+        if (isUniqueError(error)) {
+          if (input.sku && (await this.repository.skuExists(input.sku)))
+            throw new DomainError(409, 'SKU_CONFLICT', 'SKU already exists')
+          if (await this.repository.slugExists(slug)) continue
+        }
         throw error
       }
     }
@@ -142,9 +136,16 @@ export class ProductWriteService {
 
   async patch(id: string, input: ProductPatchInput): Promise<ProductRecord> {
     validateImageUrl(input.imageUrl)
-    const result = await this.repository.patch(id, input.expectedRevision, (current) =>
-      this.preparePatch(current, input),
-    )
+    let result
+    try {
+      result = await this.repository.patch(id, input.expectedRevision, (current) =>
+        this.preparePatch(current, input),
+      )
+    } catch (error) {
+      if (isUniqueError(error) && input.sku && (await this.repository.skuExists(input.sku, id)))
+        throw new DomainError(409, 'SKU_CONFLICT', 'SKU already exists')
+      throw error
+    }
     if (result.kind === 'missing') throw new DomainError(404, 'NOT_FOUND', 'Product not found')
     if (result.kind === 'conflict')
       throw new DomainError(409, 'REVISION_CONFLICT', 'Product changed; reload before editing')

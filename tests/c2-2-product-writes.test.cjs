@@ -139,6 +139,12 @@ test('C2.2 admin create, nested patch, conflict, slug retry and rollback', async
     const secondData = productResponse.parse(second.json()).data
     ids.push(secondData.id)
     assert.notEqual(secondData.slug, first.slug)
+    const duplicatePatchSku = await inject('PATCH', `/v1/admin/products/${secondData.id}`, {
+      expectedRevision: 0,
+      sku: base.sku,
+    })
+    assert.equal(duplicatePatchSku.statusCode, 409)
+    assert.equal(duplicatePatchSku.json().error.code, 'SKU_CONFLICT')
 
     const badPercent = await inject('PATCH', `/v1/admin/products/${first.id}`, {
       expectedRevision: 0,
