@@ -118,7 +118,7 @@ test('C2.2 admin create, nested patch, conflict, slug retry and rollback', async
     assert.equal(created.statusCode, 201, created.body)
     const first = productResponse.parse(created.json()).data
     ids.push(first.id)
-    assert.equal(first.sku, base.sku)
+    assert.equal(first.sku, base.sku.toUpperCase())
     assert.equal(first.priceMinor, 34500)
     assert.equal(first.currency, 'UAH')
     assert.equal(first.revision, 0)
@@ -129,7 +129,7 @@ test('C2.2 admin create, nested patch, conflict, slug retry and rollback', async
     const duplicateSku = await inject('POST', '/v1/admin/products', base)
     assert.equal(duplicateSku.statusCode, 409)
     assert.equal(duplicateSku.json().error.code, 'SKU_CONFLICT')
-    assert.equal(await prisma.product.count({ where: { sku: base.sku } }), 1)
+    assert.equal(await prisma.product.count({ where: { sku: base.sku.toUpperCase() } }), 1)
 
     const second = await inject('POST', '/v1/admin/products', {
       ...base,
