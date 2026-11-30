@@ -264,6 +264,7 @@ model Product {
   stockQuantity Int @default(0)
 
   isActive Boolean @default(true)
+  revision Int @default(0)
 
   brandId String? @db.Uuid
   brand Brand? @relation(fields: [brandId], references: [id])

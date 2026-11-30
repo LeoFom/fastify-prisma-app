@@ -31,6 +31,8 @@ export function toProductDTO(product: ProductRecord): ProductDTO {
     memberDiscountPercent: product.memberDiscountPercent.toFixed(2),
     stockQuantity: product.stockQuantity,
     isActive: product.isActive,
+    availableForPurchase: product.isActive && product.stockQuantity > 0,
+    revision: product.revision,
     coffeeDetails: details
       ? {
           coffeeType: details.coffeeType,

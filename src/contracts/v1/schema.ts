@@ -49,6 +49,8 @@ export const productDTO = z.strictObject({
   memberDiscountPercent: z.string().regex(/^\d+\.\d{2}$/),
   stockQuantity: z.number().int().nonnegative(),
   isActive: z.boolean(),
+  availableForPurchase: z.boolean(),
+  revision: z.number().int().nonnegative(),
   coffeeDetails: coffeeDetailsDTO.nullable(),
   createdAt: isoDate,
   updatedAt: isoDate,

@@ -4,6 +4,7 @@ const test = require('node:test')
 const { buildApp } = require('../dist/app')
 const { prisma } = require('../dist/config/prisma')
 const { decimalToMinor } = require('../dist/contracts/v1/mappers')
+const { ProductRepository } = require('../dist/modules/product/product.repository')
 const {
   mintAccess,
   mintRefresh,
@@ -58,6 +59,8 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
   const id = randomUUID()
   const userId = randomUUID()
   const hiddenId = randomUUID()
+  const outOfStockId = randomUUID()
+  const noteName = `synthetic-note-${id}`
   const key = process.env.INTERNAL_API_KEY
   const identity = newSessionIdentity()
   const token = mintAccess({ id: userId, email: `contract-${userId}@example.test` }, identity.sid)
@@ -124,6 +127,8 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
     assert.equal(productsResponse.safeParse(catalog.json()).success, true)
     assert.equal(catalog.json().data.length, 1)
     assert.equal(catalog.json().data[0].priceMinor, 1234)
+    assert.equal(catalog.json().data[0].revision, 0)
+    assert.equal(catalog.json().data[0].availableForPurchase, true)
     assert.equal(
       catalog.json().data[0].currency,
       'USD',
@@ -131,6 +136,41 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
     )
     assert.equal(catalog.json().data[0].passwordHash, undefined)
     assert.equal(productDTO.safeParse(catalog.json().data[0]).success, true)
+    await prisma.coffeeDetails.create({
+      data: {
+        productId: id,
+        coffeeType: 'Beans',
+        roast: 'Medium',
+        weightGrams: 250,
+        flavorNotes: { create: [{ name: noteName }] },
+      },
+    })
+    const withDetails = await inject('GET', `/v1/products/${id}`, undefined, false)
+    assert.equal(withDetails.statusCode, 200, withDetails.body)
+    assert.equal(withDetails.json().data.coffeeDetails.roast, 'Medium')
+    assert.deepEqual(withDetails.json().data.coffeeDetails.flavorNotes, [noteName])
+    assert.equal(productDTO.safeParse(withDetails.json().data).success, true)
+
+    const repository = new ProductRepository(prisma)
+    await repository.update(id, { name: 'Updated synthetic coffee' })
+    const revised = await inject('GET', `/v1/products/${id}`, undefined, false)
+    assert.equal(revised.json().data.revision, 1)
+
+    await prisma.product.create({
+      data: {
+        id: outOfStockId,
+        slug: `out-of-stock-${outOfStockId}`,
+        name: 'Synthetic unavailable coffee',
+        category: 'Coffee',
+        price: '3.00',
+        currency: 'UAH',
+        stockQuantity: 0,
+      },
+    })
+    const unavailable = await inject('GET', `/v1/products/${outOfStockId}`, undefined, false)
+    assert.equal(unavailable.statusCode, 200)
+    assert.equal(unavailable.json().data.availableForPurchase, false)
+    assert.equal(unavailable.json().data.currency, 'UAH')
     assert.equal(
       (await inject('GET', `/v1/products/${hiddenId}`, undefined, false)).statusCode,
       404,
@@ -181,7 +221,8 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
     assert.equal(apiError.safeParse(unauth.json()).success, true)
   } finally {
     await prisma.user.deleteMany({ where: { id: userId } })
-    await prisma.product.deleteMany({ where: { id: { in: [id, hiddenId] } } })
+    await prisma.product.deleteMany({ where: { id: { in: [id, hiddenId, outOfStockId] } } })
+    await prisma.flavorNote.deleteMany({ where: { name: noteName } })
     await app.close()
     await prisma.$disconnect()
   }
