@@ -19,7 +19,7 @@ export const coffeeDetailsDTO = z.strictObject({
   processingMethod: z.enum(['Washed', 'Natural', 'Honey', 'Anaerobic', 'SemiWashed']).nullable(),
   scaScore: z
     .string()
-    .regex(/^\d{1,2}\.\d{2}$/)
+    .regex(/^(?:\d{1,2}\.\d{2}|100\.00)$/)
     .nullable(),
   arabicaPercent: z.number().int().nullable(),
   robustaPercent: z.number().int().nullable(),
