@@ -34,6 +34,16 @@ export class ProductWriteRepository {
   async create(data: Prisma.ProductCreateInput): Promise<ProductRecord> {
     return this.db.$transaction(async (tx) => {
       const created = await tx.product.create({ data })
+      await tx.stockMovement.create({
+        data: {
+          productId: created.id,
+          kind: 'Baseline',
+          delta: created.stockQuantity,
+          balanceAfter: created.stockQuantity,
+          movementKey: `baseline:${created.id}`,
+          reason: 'Product opening balance',
+        },
+      })
       return tx.product.findUniqueOrThrow({ where: { id: created.id }, include: productInclude })
     })
   }

@@ -16,6 +16,8 @@ const schemas = {
   ProductDTO: contract.productDTO,
   ProductCreateInput: contract.productCreateInput,
   ProductPatchInput: contract.productPatchInput,
+  StockAdjustmentInput: contract.stockAdjustmentInput,
+  StockAdjustmentResponse: contract.stockAdjustmentResponse,
   CoffeeDetailsCreateInput: contract.coffeeDetailsCreateInput,
   CoffeeDetailsPatchInput: contract.coffeeDetailsPatchInput,
   ProductResponse: contract.productResponse,
@@ -196,6 +198,28 @@ const document = {
         },
         responses: {
           '200': response('ProductResponse', 'Updated product'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '404': errorResponse,
+          '409': errorResponse,
+        },
+      },
+    },
+    '/admin/products/{id}/stock-adjustments': {
+      post: {
+        operationId: 'adjustProductStock',
+        description: 'Idempotent, atomic manual stock adjustment by a current Admin.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('StockAdjustmentInput') } },
+        },
+        responses: {
+          '200': response('StockAdjustmentResponse', 'Applied or replayed movement'),
           '400': errorResponse,
           '401': errorResponse,
           '403': errorResponse,

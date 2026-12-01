@@ -5,6 +5,7 @@ import { authMiddleware } from '../../shared/plugins/auth'
 import { adminMiddleware } from '../../shared/plugins/admin'
 import { ProductWriteController } from '../../modules/product/product-write.controller'
 import { ProductListController } from '../../modules/product/product-list.controller'
+import { StockAdjustmentController } from '../../modules/product/stock-adjustment.controller'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -30,6 +31,7 @@ function fail(
 export async function v1Routes(app: FastifyInstance) {
   const productWrites = new ProductWriteController()
   const productList = new ProductListController()
+  const stockAdjustments = new StockAdjustmentController()
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -137,5 +139,10 @@ export async function v1Routes(app: FastifyInstance) {
     '/admin/products/:id',
     { preHandler: [authMiddleware, adminMiddleware] },
     productWrites.patch,
+  )
+  app.post(
+    '/admin/products/:id/stock-adjustments',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    stockAdjustments.apply,
   )
 }

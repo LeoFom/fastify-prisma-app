@@ -281,6 +281,27 @@ export const productPatchInput = z
     (value) => Object.keys(value).some((key) => key !== 'expectedRevision'),
     'A change is required',
   )
+export const stockAdjustmentInput = z.strictObject({
+  delta: z
+    .number()
+    .int()
+    .min(-1_000_000)
+    .max(1_000_000)
+    .refine((value) => value !== 0),
+  reason: z.string().trim().min(3).max(500),
+  operationId: uuid,
+})
+export const stockAdjustmentResponse = z.strictObject({
+  data: z.strictObject({
+    id: uuid,
+    productId: uuid,
+    delta: z.number().int(),
+    balanceAfter: z.number().int().nonnegative(),
+    reason: z.string(),
+    operationId: uuid,
+    createdAt: isoDate,
+  }),
+})
 export const reservedCartWrite = z.strictObject({
   productId: uuid,
   quantity: z.number().int().positive(),
@@ -310,5 +331,6 @@ export type ProfileDTO = z.infer<typeof profileDTO>
 export type ApiError = z.infer<typeof apiError>
 export type ProductCreateInput = z.infer<typeof productCreateInput>
 export type ProductPatchInput = z.infer<typeof productPatchInput>
+export type StockAdjustmentInput = z.infer<typeof stockAdjustmentInput>
 export type CoffeeDetailsCreateInput = z.infer<typeof coffeeDetailsCreateInput>
 export type CoffeeDetailsPatchInput = z.infer<typeof coffeeDetailsPatchInput>

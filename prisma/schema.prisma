@@ -103,6 +103,7 @@ model User {
   membershipPass      MembershipPass?
   newsletterSubscribe NewsletterSubscriber?
   activityEvents      ActivityEvent[]
+  stockMovements      StockMovement[]
 
   @@map("users")
 }
@@ -276,6 +277,7 @@ model Product {
 
   cartItems  CartItem[]
   orderItems OrderItem[]
+  stockMovements StockMovement[]
 
   @@index([category])
   @@index([isActive, createdAt, id])
@@ -285,6 +287,37 @@ model Product {
   @@index([brandId])
 
   @@map("products")
+}
+
+enum StockMovementKind {
+  Baseline
+  ManualAdjustment
+  Reserve
+  Release
+}
+
+model StockMovement {
+  id String @id @default(uuid()) @db.Uuid
+  productId String @db.Uuid
+  orderId String? @db.Uuid
+  actorId String? @db.Uuid
+  kind StockMovementKind
+  delta Int
+  balanceAfter Int
+  movementKey String @unique
+  manualOperationId String? @unique @db.Uuid
+  actionHash String?
+  reason String?
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([productId, createdAt, id])
+  @@index([orderId])
+  @@index([actorId])
+  @@map("stock_movements")
 }
 
 model CartItem {
@@ -340,6 +373,7 @@ model Order {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   items OrderItem[]
+  stockMovements StockMovement[]
 
   shippingAddress ShippingAddress?
   payment Payment?

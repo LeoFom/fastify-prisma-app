@@ -218,6 +218,7 @@ test('C2.2 admin create, nested patch, conflict, slug retry and rollback', async
     const persisted = await prisma.product.findUniqueOrThrow({ where: { id: first.id } })
     assert.equal(persisted.name, afterRollback.name)
   } finally {
+    await prisma.stockMovement.deleteMany({ where: { productId: { in: ids } } })
     await prisma.product.deleteMany({ where: { id: { in: ids } } })
     await prisma.flavorNote.deleteMany({ where: { name: { in: noteNames } } })
     if (userId) await prisma.user.deleteMany({ where: { id: userId } })
