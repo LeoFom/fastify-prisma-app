@@ -95,7 +95,10 @@ test('deployment flow: health, proxy guard, auth, admin, cart ownership, checkou
     assert.equal((await inject('POST', '/auth/refresh', a)).statusCode, 401)
   } finally {
     await prisma.user.deleteMany({ where: { id: { in: users } } })
-    if (productId) await prisma.product.deleteMany({ where: { id: productId } })
+    if (productId) {
+      await prisma.stockMovement.deleteMany({ where: { productId } })
+      await prisma.product.deleteMany({ where: { id: productId } })
+    }
     await app.close()
     await prisma.$disconnect()
   }
