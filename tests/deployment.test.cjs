@@ -4,7 +4,7 @@ const test = require('node:test')
 const { buildApp } = require('../dist/app')
 const { prisma } = require('../dist/config/prisma')
 
-test('deployment flow: health, proxy guard, auth, admin, cart ownership, checkout and logout', async () => {
+test('deployment flow: health, proxy guard, auth, admin, revision cart and logout', async () => {
   assert.equal(process.env.NODE_ENV, 'test', 'Use only an isolated test database')
   const app = buildApp()
   const key = process.env.INTERNAL_API_KEY
@@ -52,6 +52,7 @@ test('deployment flow: health, proxy guard, auth, admin, cart ownership, checkou
       priceMinor: 1000,
       currency: 'UAH',
       isActive: true,
+      initialStockQuantity: 5,
     }
     assert.equal((await inject('POST', '/v1/admin/products', a, product)).statusCode, 403)
     await prisma.user.update({ where: { id: users[0] }, data: { role: 'Admin' } })
@@ -69,11 +70,31 @@ test('deployment flow: health, proxy guard, auth, admin, cart ownership, checkou
     assert.equal(created.statusCode, 201, created.body)
     productId = created.json().data.id
     assert.ok(productId)
-    const cart = await inject('POST', '/cart', a, { productId, quantity: 2, priceAtAdding: 0.01 })
+    const cart = await inject('POST', '/v1/cart/items', a, {
+      productId,
+      quantity: 2,
+      expectedRevision: 0,
+    })
     assert.equal(cart.statusCode, 201, cart.body)
-    const foreign = await inject('DELETE', '/cart/' + cart.json().id, b)
+    assert.equal(cart.json().revision, 1)
+    assert.equal(cart.json().items[0].unitPriceMinor, 1000)
+    const itemId = cart.json().items[0].id
+    const foreign = await inject('DELETE', `/v1/cart/items/${itemId}?expectedRevision=0`, b)
     assert.ok([403, 404].includes(foreign.statusCode), foreign.body)
-    const order = await inject('POST', '/orders', a, {
+    const stale = await inject('PATCH', `/v1/cart/items/${itemId}`, a, {
+      quantity: 1,
+      expectedRevision: 0,
+    })
+    assert.equal(stale.statusCode, 409, stale.body)
+    assert.equal(stale.json().error.code, 'CART_REVISION_CONFLICT')
+    assert.equal((await inject('GET', '/v1/cart', a)).json().items[0].quantity, 2)
+    const race = await Promise.all([
+      inject('PATCH', `/v1/cart/items/${itemId}`, a, { quantity: 3, expectedRevision: 1 }),
+      inject('PATCH', `/v1/cart/items/${itemId}`, a, { quantity: 4, expectedRevision: 1 }),
+    ])
+    assert.deepEqual(race.map((response) => response.statusCode).sort(), [200, 409])
+    assert.equal((await inject('GET', '/v1/cart', a)).json().revision, 2)
+    const unsafeCheckout = await inject('POST', '/orders', a, {
       contact: {
         firstName: 'Synthetic',
         lastName: 'Fixture',
@@ -84,11 +105,12 @@ test('deployment flow: health, proxy guard, auth, admin, cart ownership, checkou
       payment: { method: 'cash_on_delivery' },
       comment: 'Synthetic test only',
     })
-    assert.equal(order.statusCode, 201, order.body)
-    assert.equal(Number(order.json().totalAmount), 20, 'Checkout must use server product price')
-    const forbiddenOrder = await inject('GET', '/orders/' + order.json().id, b)
-    assert.ok([403, 404].includes(forbiddenOrder.statusCode), forbiddenOrder.body)
-    assert.equal((await inject('GET', '/cart', a)).json().length, 0)
+    assert.equal(unsafeCheckout.statusCode, 501)
+    assert.equal((await inject('GET', '/v1/cart', a)).json().items.length, 1)
+    const removed = await inject('DELETE', `/v1/cart/items/${itemId}?expectedRevision=2`, a)
+    assert.equal(removed.statusCode, 200, removed.body)
+    assert.equal(removed.json().revision, 3)
+    assert.equal(removed.json().items.length, 0)
     const out = await inject('POST', '/auth/logout', a)
     assert.equal(out.statusCode, 200, out.body)
     assert.match(cookie(out), /accessToken=/)

@@ -213,8 +213,8 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
       quantity: 1,
       expectedRevision: 0,
     })
-    assert.equal(reserved.statusCode, 501)
-    assert.equal(reserved.json().error.code, 'FEATURE_NOT_AVAILABLE')
+    assert.equal(reserved.statusCode, 409)
+    assert.equal(reserved.json().error.code, 'UNSUPPORTED_CURRENCY')
     assert.equal(await prisma.cartItem.count({ where: { userId } }), 0)
     const unauth = await inject('GET', '/v1/profile/me', undefined, false)
     assert.equal(unauth.statusCode, 401)

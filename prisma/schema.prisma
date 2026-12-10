@@ -99,6 +99,7 @@ model User {
   tasks               Task[]
   profile             Profile?
   orders              Order[]
+  cart                Cart?
   cartItems           CartItem[]
   membershipPass      MembershipPass?
   newsletterSubscribe NewsletterSubscriber?
@@ -318,6 +319,18 @@ model StockMovement {
   @@index([orderId])
   @@index([actorId])
   @@map("stock_movements")
+}
+
+model Cart {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  revision  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("carts")
 }
 
 model CartItem {

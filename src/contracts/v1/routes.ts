@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { z } from 'zod'
 import { prisma } from '../../config/prisma'
 import { sendMappedError } from '../../shared/http/errors'
 import { authMiddleware } from '../../shared/plugins/auth'
@@ -6,6 +7,7 @@ import { adminMiddleware } from '../../shared/plugins/admin'
 import { ProductWriteController } from '../../modules/product/product-write.controller'
 import { ProductListController } from '../../modules/product/product-list.controller'
 import { StockAdjustmentController } from '../../modules/product/stock-adjustment.controller'
+import { CartRevisionService } from '../../modules/cart/cart-revision.service'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -32,6 +34,7 @@ export async function v1Routes(app: FastifyInstance) {
   const productWrites = new ProductWriteController()
   const productList = new ProductListController()
   const stockAdjustments = new StockAdjustmentController()
+  const carts = new CartRevisionService(prisma)
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -108,17 +111,35 @@ export async function v1Routes(app: FastifyInstance) {
     return reply.send(profileResponse.parse({ data: toProfileDTO(row) }))
   })
 
-  // These shapes are validated now so callers never mistake legacy, client-priced
-  // cart/checkout writes for the future revision-aware contract.
+  app.get('/cart', { preHandler: authMiddleware }, async (request) =>
+    carts.get(request.user.userId),
+  )
   app.post('/cart/items', { preHandler: authMiddleware }, async (request, reply) => {
-    reservedCartWrite.parse(request.body)
-    return fail(
-      reply,
-      request,
-      501,
-      'FEATURE_NOT_AVAILABLE',
-      'Revision-aware cart is not available yet',
+    const input = reservedCartWrite.parse(request.body)
+    const cart = await carts.add(
+      request.user.userId,
+      input.productId,
+      input.quantity,
+      input.expectedRevision,
     )
+    return reply.code(201).send(cart)
+  })
+  app.patch('/cart/items/:id', { preHandler: authMiddleware }, async (request) => {
+    const { id } = z.strictObject({ id: z.uuid() }).parse(request.params)
+    const input = z
+      .strictObject({
+        quantity: z.number().int().positive(),
+        expectedRevision: z.number().int().nonnegative(),
+      })
+      .parse(request.body)
+    return carts.setQuantity(request.user.userId, id, input.quantity, input.expectedRevision)
+  })
+  app.delete('/cart/items/:id', { preHandler: authMiddleware }, async (request) => {
+    const { id } = z.strictObject({ id: z.uuid() }).parse(request.params)
+    const { expectedRevision } = z
+      .strictObject({ expectedRevision: z.coerce.number().int().nonnegative() })
+      .parse(request.query)
+    return carts.remove(request.user.userId, id, expectedRevision)
   })
   app.post('/orders', { preHandler: authMiddleware }, async (request, reply) => {
     reservedCheckoutWrite.parse(request.body)
