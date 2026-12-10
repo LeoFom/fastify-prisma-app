@@ -62,6 +62,16 @@ function isRetryable(error: unknown) {
   return ['P2034', '40001', '40P01'].includes(errorCode(error) ?? '')
 }
 
+function isLockTimeout(error: unknown): boolean {
+  if (errorCode(error) === '55P03') return true
+  if (!error || typeof error !== 'object') return false
+  if ('message' in error && typeof error.message === 'string')
+    if (/55P03|lock timeout/i.test(error.message)) return true
+  if ('meta' in error && error.meta && typeof error.meta === 'object')
+    if (/55P03|lock timeout/i.test(JSON.stringify(error.meta))) return true
+  return 'cause' in error && isLockTimeout(error.cause)
+}
+
 async function receipt(tx: Tx, orderId: string) {
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
@@ -284,7 +294,7 @@ export class CheckoutService {
           await new Promise((resolve) => setTimeout(resolve, 15 + Math.floor(Math.random() * 35)))
           continue
         }
-        if (errorCode(error) === '55P03')
+        if (isLockTimeout(error) || ['P2010', 'P2028'].includes(errorCode(error) ?? ''))
           throw new DomainError(503, 'CHECKOUT_BUSY', 'Checkout is busy; retry the same key')
         throw error
       }
