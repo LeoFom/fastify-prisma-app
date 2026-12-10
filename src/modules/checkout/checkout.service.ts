@@ -44,9 +44,10 @@ function orderNumber() {
 
 function errorCode(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined
-  if ('code' in error && typeof error.code === 'string') return error.code
+  const topCode = 'code' in error && typeof error.code === 'string' ? error.code : undefined
   if ('meta' in error && error.meta && typeof error.meta === 'object' && 'code' in error.meta)
-    return typeof error.meta.code === 'string' ? error.meta.code : undefined
+    if (typeof error.meta.code === 'string' && topCode === 'P2010') return error.meta.code
+  if (topCode) return topCode
   if ('cause' in error) return errorCode(error.cause)
   return undefined
 }

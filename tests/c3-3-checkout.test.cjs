@@ -274,6 +274,40 @@ test('C3.3 atomic checkout: replay, stock race, price conflict and rollback', as
       assert.ok(!(addRace instanceof Error))
       assert.equal(await prisma.cartItem.count({ where: { userId: frank.id } }), 2)
     }
+
+    const grace = await newUser()
+    const busyProduct = await newProduct('7.00', 1)
+    await add(grace, busyProduct, 1, 0)
+    const busyQuote = await quote(grace, 1)
+    let unlockCart
+    let signalLocked
+    const locked = new Promise((resolve) => {
+      signalLocked = resolve
+    })
+    const released = new Promise((resolve) => {
+      unlockCart = resolve
+    })
+    const holder = prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "carts" WHERE "userId" = ${grace.id}::uuid FOR UPDATE`
+        signalLocked()
+        await released
+      },
+      { timeout: 5000 },
+    )
+    await locked
+    const busyKey = randomUUID()
+    const blocked = await checkout(grace, busyQuote.id, busyKey)
+    unlockCart()
+    await holder
+    assert.equal(blocked.statusCode, 503, blocked.body)
+    assert.equal(blocked.json().error.code, 'CHECKOUT_BUSY')
+    const retried = await checkout(grace, busyQuote.id, busyKey)
+    assert.equal(retried.statusCode, 201, retried.body)
+    assert.equal(
+      (await prisma.product.findUniqueOrThrow({ where: { id: busyProduct } })).stockQuantity,
+      0,
+    )
   } finally {
     const orders = await prisma.order.findMany({
       where: { userId: { in: userIds } },
