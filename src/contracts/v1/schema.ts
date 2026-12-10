@@ -82,8 +82,7 @@ export const profilePatch = z
   })
   .refine((value) => Object.keys(value).length > 0, 'At least one field is required')
 
-// Cart revisions and quotes require the C3 persistence model. These schemas describe
-// the planned wire shape; the corresponding writes are explicitly unavailable in C1.1.
+// Cart and quote shapes are shared by Fastify and the Next BFF.
 export const cartItemDTO = z.strictObject({
   id: uuid,
   productId: uuid,
@@ -99,15 +98,44 @@ export const cartDTO = z.strictObject({
   items: z.array(cartItemDTO),
   subtotalMinor: minor,
 })
+export const quoteLineDTO = z.strictObject({
+  productId: uuid,
+  productName: z.string().min(1),
+  productSlug: z.string().min(1),
+  sku: z.string().nullable(),
+  quantity: z.number().int().min(1).max(99),
+  unitPriceMinor: minor,
+  lineTotalMinor: minor,
+  currency: z.literal('UAH'),
+})
+export const quoteDeliveryDTO = z.strictObject({
+  method: z.enum(['np_warehouse', 'np_postomat']),
+  cityRef: z.string().min(1),
+  warehouseRef: z.string().min(1),
+  cityLabel: z.string().min(1),
+  warehouseLabel: z.string().min(1),
+})
+export const quoteRequest = z.strictObject({
+  cartRevision: z.number().int().nonnegative(),
+  delivery: z.strictObject({
+    method: z.enum(['np_warehouse', 'np_postomat']),
+    cityRef: z.string().trim().min(1).max(100),
+    warehouseRef: z.string().trim().min(1).max(100),
+  }),
+})
 export const quoteDTO = z.strictObject({
   id: uuid,
   cartId: uuid,
   cartRevision: z.number().int().nonnegative(),
-  currency,
+  currency: z.literal('UAH'),
+  items: z.array(quoteLineDTO).min(1).max(50),
+  delivery: quoteDeliveryDTO,
   subtotalMinor: minor,
   discountMinor: minor,
   shippingMinor: minor,
   totalMinor: minor,
+  deliveryChargeMode: z.literal('recipient_pays_carrier'),
+  carrierEstimateMinor: z.null(),
   expiresAt: isoDate,
 })
 export const orderItemDTO = z.strictObject({
@@ -307,6 +335,10 @@ export const reservedCartWrite = z.strictObject({
   quantity: z.number().int().positive(),
   expectedRevision: z.number().int().nonnegative(),
 })
+export const cartPatchInput = z.strictObject({
+  quantity: z.number().int().positive(),
+  expectedRevision: z.number().int().nonnegative(),
+})
 export const reservedCheckoutWrite = z.strictObject({
   quoteId: uuid,
   contact: z.strictObject({
@@ -326,6 +358,7 @@ export type ProductDTO = z.infer<typeof productDTO>
 export type CoffeeDetailsDTO = z.infer<typeof coffeeDetailsDTO>
 export type CartDTO = z.infer<typeof cartDTO>
 export type QuoteDTO = z.infer<typeof quoteDTO>
+export type QuoteRequest = z.infer<typeof quoteRequest>
 export type OrderDTO = z.infer<typeof orderDTO>
 export type ProfileDTO = z.infer<typeof profileDTO>
 export type ApiError = z.infer<typeof apiError>

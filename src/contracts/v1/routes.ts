@@ -8,6 +8,7 @@ import { ProductWriteController } from '../../modules/product/product-write.cont
 import { ProductListController } from '../../modules/product/product-list.controller'
 import { StockAdjustmentController } from '../../modules/product/stock-adjustment.controller'
 import { CartRevisionService } from '../../modules/cart/cart-revision.service'
+import { QuoteService } from '../../modules/checkout/quote.service'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -16,7 +17,9 @@ import {
   profilePatch,
   profileResponse,
   reservedCartWrite,
+  cartPatchInput,
   reservedCheckoutWrite,
+  quoteRequest,
 } from './schema'
 
 function fail(
@@ -35,6 +38,7 @@ export async function v1Routes(app: FastifyInstance) {
   const productList = new ProductListController()
   const stockAdjustments = new StockAdjustmentController()
   const carts = new CartRevisionService(prisma)
+  const quotes = new QuoteService(prisma)
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -126,12 +130,7 @@ export async function v1Routes(app: FastifyInstance) {
   })
   app.patch('/cart/items/:id', { preHandler: authMiddleware }, async (request) => {
     const { id } = z.strictObject({ id: z.uuid() }).parse(request.params)
-    const input = z
-      .strictObject({
-        quantity: z.number().int().positive(),
-        expectedRevision: z.number().int().nonnegative(),
-      })
-      .parse(request.body)
+    const input = cartPatchInput.parse(request.body)
     return carts.setQuantity(request.user.userId, id, input.quantity, input.expectedRevision)
   })
   app.delete('/cart/items/:id', { preHandler: authMiddleware }, async (request) => {
@@ -140,6 +139,10 @@ export async function v1Routes(app: FastifyInstance) {
       .strictObject({ expectedRevision: z.coerce.number().int().nonnegative() })
       .parse(request.query)
     return carts.remove(request.user.userId, id, expectedRevision)
+  })
+  app.post('/checkout/quotes', { preHandler: authMiddleware }, async (request, reply) => {
+    const input = quoteRequest.parse(request.body)
+    return reply.code(201).send(await quotes.create(request.user.userId, input))
   })
   app.post('/orders', { preHandler: authMiddleware }, async (request, reply) => {
     reservedCheckoutWrite.parse(request.body)

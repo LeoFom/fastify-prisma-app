@@ -26,9 +26,13 @@ const schemas = {
   ProfileResponse: contract.profileResponse,
   ProfilePatch: contract.profilePatch,
   QuoteDTO: contract.quoteDTO,
+  QuoteRequest: contract.quoteRequest,
+  QuoteLineDTO: contract.quoteLineDTO,
+  QuoteDeliveryDTO: contract.quoteDeliveryDTO,
   ProductQuery: contract.productQuery,
   AdminProductQuery: contract.adminProductQuery,
   ReservedCartWrite: contract.reservedCartWrite,
+  CartPatchInput: contract.cartPatchInput,
   ReservedCheckoutWrite: contract.reservedCheckoutWrite,
 }
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` })
@@ -49,7 +53,7 @@ const document = {
     title: 'Coffeo API contract',
     version: '1.0.0',
     description:
-      'Versioned catalog and profile contract. Cart and checkout writes remain reserved.',
+      'Versioned catalog, cart and test-only quote contract. Order writes remain reserved.',
   },
   servers: [{ url: '/v1' }],
   'x-contract-source-sha256': sha256,
@@ -122,16 +126,76 @@ const document = {
         },
       },
     },
+    '/cart': {
+      get: {
+        operationId: 'getCart',
+        security: [{ sessionCookie: [] }],
+        responses: { '200': response('CartDTO', 'Revisioned cart'), '401': errorResponse },
+      },
+    },
     '/cart/items': {
       post: {
-        operationId: 'reservedCartWrite',
-        description: 'Reserved for C3. Valid request returns 501.',
+        operationId: 'addCartItem',
+        description: 'Add a server-priced UAH item if expectedRevision matches.',
         security: [{ sessionCookie: [] }],
         requestBody: {
           required: true,
           content: { 'application/json': { schema: ref('ReservedCartWrite') } },
         },
-        responses: { '400': errorResponse, '401': errorResponse, '501': errorResponse },
+        responses: {
+          '201': response('CartDTO', 'Updated cart'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '409': errorResponse,
+        },
+      },
+    },
+    '/cart/items/{id}': {
+      patch: {
+        operationId: 'setCartItemQuantity',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('CartPatchInput') } },
+        },
+        responses: { '200': response('CartDTO', 'Updated cart'), '409': errorResponse },
+      },
+      delete: {
+        operationId: 'removeCartItem',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          {
+            name: 'expectedRevision',
+            in: 'query',
+            required: true,
+            schema: { type: 'integer', minimum: 0 },
+          },
+        ],
+        responses: { '200': response('CartDTO', 'Updated cart'), '409': errorResponse },
+      },
+    },
+    '/checkout/quotes': {
+      post: {
+        operationId: 'createCheckoutQuote',
+        description:
+          'Test delivery adapter only; production responds 503 until live validation exists.',
+        security: [{ sessionCookie: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('QuoteRequest') } },
+        },
+        responses: {
+          '201': response('QuoteDTO', 'Server-priced, non-reserving quote'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '409': errorResponse,
+          '422': errorResponse,
+          '503': errorResponse,
+        },
       },
     },
     '/orders': {

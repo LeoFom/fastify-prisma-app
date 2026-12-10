@@ -1,16 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import type { ProductDTO, ProfileDTO } from './schema'
-
-type DecimalValue = { toString(): string }
-
-// Decimal.toString() is exact. Converting to Number before multiplying loses cents.
-export function decimalToMinor(value: DecimalValue): number {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.toString())
-  if (!match) throw new Error('Invalid persisted money value')
-  const result = BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))
-  if (result > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Money exceeds safe integer range')
-  return Number(result)
-}
+import { decimalToMinor } from '../../shared/money/money'
+export { decimalToMinor } from '../../shared/money/money'
 
 const productInclude = { coffeeDetails: { include: { flavorNotes: true } } } as const
 export type ProductRecord = Prisma.ProductGetPayload<{ include: typeof productInclude }>

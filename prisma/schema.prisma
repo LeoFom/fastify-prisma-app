@@ -101,6 +101,7 @@ model User {
   orders              Order[]
   cart                Cart?
   cartItems           CartItem[]
+  checkoutQuotes      CheckoutQuote[]
   membershipPass      MembershipPass?
   newsletterSubscribe NewsletterSubscriber?
   activityEvents      ActivityEvent[]
@@ -329,8 +330,33 @@ model Cart {
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkoutQuotes CheckoutQuote[]
 
   @@map("carts")
+}
+
+model CheckoutQuote {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  cartId String @db.Uuid
+  cartRevision Int
+  pricingFingerprint String @db.VarChar(64)
+  currency String @db.VarChar(3)
+  subtotalMinor BigInt @db.BigInt
+  discountMinor BigInt @db.BigInt
+  shippingMinor BigInt @db.BigInt
+  totalMinor BigInt @db.BigInt
+  deliveryChargeMode String @db.VarChar(32)
+  itemsSnapshot Json
+  deliverySnapshot Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("checkout_quotes")
 }
 
 model CartItem {
