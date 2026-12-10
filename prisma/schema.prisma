@@ -21,6 +21,13 @@ enum OrderStatus {
   Refunded
 }
 
+enum InventoryState {
+  LegacyUntracked
+  Reserved
+  Committed
+  Released
+}
+
 enum PaymentStatus {
   Pending
   Paid
@@ -102,6 +109,8 @@ model User {
   cart                Cart?
   cartItems           CartItem[]
   checkoutQuotes      CheckoutQuote[]
+  checkoutRequests    CheckoutRequest[]
+  orderEvents         OrderEvent[]
   membershipPass      MembershipPass?
   newsletterSubscribe NewsletterSubscriber?
   activityEvents      ActivityEvent[]
@@ -388,6 +397,8 @@ model Order {
   orderNumber String @unique
 
   status OrderStatus @default(Pending)
+  inventoryState InventoryState @default(LegacyUntracked)
+  revision Int @default(0)
 
   email String
   phone String?
@@ -413,6 +424,8 @@ model Order {
 
   items OrderItem[]
   stockMovements StockMovement[]
+  checkoutRequest CheckoutRequest?
+  events OrderEvent[]
 
   shippingAddress ShippingAddress?
   payment Payment?
@@ -428,10 +441,16 @@ model OrderItem {
   orderId String @db.Uuid
 
   productId String? @db.Uuid
+  sourceProductId String? @db.Uuid
 
   productName String
 
   productSlug String
+  sku String?
+  weightGrams Int?
+  currency String? @db.VarChar(3)
+  lineTotalMinor BigInt? @db.BigInt
+  discountMinor BigInt? @db.BigInt
 
   imageUrl String?
 
@@ -471,6 +490,10 @@ model ShippingAddress {
 
   addressLine1 String
   addressLine2 String?
+  deliveryMethod String? @db.VarChar(32)
+  cityRef String?
+  warehouseRef String?
+  deliveryChargeMode String? @db.VarChar(32)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -499,6 +522,41 @@ model Payment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("payments")
+}
+
+model CheckoutRequest {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  key String @db.Uuid
+  canonicalRequestHash String @db.VarChar(64)
+  orderId String @unique @db.Uuid
+  completedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, key])
+  @@index([userId, completedAt])
+  @@map("checkout_requests")
+}
+
+model OrderEvent {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  actorId String? @db.Uuid
+  action String @db.VarChar(32)
+  fromStatus OrderStatus?
+  toStatus OrderStatus
+  operationId String @unique @db.Uuid
+  actionHash String @db.VarChar(64)
+  reason String?
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt, id])
+  @@map("order_events")
 }
 
 model MembershipPass {

@@ -3,10 +3,10 @@
   "info": {
     "title": "Coffeo API contract",
     "version": "1.0.0",
-    "description": "Versioned catalog, cart and test-only quote contract. Order writes remain reserved."
+    "description": "Versioned catalog, cart and test-only checkout contract. Live delivery validation is pending."
   },
   "servers": [{ "url": "/v1" }],
-  "x-contract-source-sha256": "fc97435baa47cb18e4c88bf121f910bb96a7127b81baedaadd3205193c5d762c",
+  "x-contract-source-sha256": "a155adb9306447a4e0aaeae3a53d3b93881df44006a6b003f3134c0e57c2ad33",
   "components": {
     "securitySchemes": {
       "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "accessToken" }
@@ -2495,6 +2495,132 @@
         "required": ["method", "cityRef", "warehouseRef", "cityLabel", "warehouseLabel"],
         "additionalProperties": false
       },
+      "CheckoutCreateInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "firstName": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "lastName": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "phone": { "type": "string", "pattern": "^\\+380\\d{9}$" },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              }
+            },
+            "required": ["firstName", "lastName", "phone"],
+            "additionalProperties": false
+          },
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "method": { "type": "string", "enum": ["np_warehouse", "np_postomat"] },
+              "cityRef": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "warehouseRef": { "type": "string", "minLength": 1, "maxLength": 100 }
+            },
+            "required": ["method", "cityRef", "warehouseRef"],
+            "additionalProperties": false
+          },
+          "paymentMethod": { "type": "string", "const": "cash_on_delivery" },
+          "comment": { "type": "string", "maxLength": 500 }
+        },
+        "required": ["quoteId", "contact", "delivery", "paymentMethod"],
+        "additionalProperties": false
+      },
+      "CheckoutReceiptDTO": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "orderNumber": { "type": "string", "minLength": 1 },
+          "currency": { "type": "string", "const": "UAH" },
+          "subtotalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "discountMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "shippingMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "totalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "items": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "productName": { "type": "string", "minLength": 1 },
+                "productSlug": { "type": "string", "minLength": 1 },
+                "sku": { "type": ["string", "null"] },
+                "quantity": { "type": "integer", "minimum": 1, "maximum": 99 },
+                "unitPriceMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "lineTotalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "currency": { "type": "string", "const": "UAH" }
+              },
+              "required": [
+                "productId",
+                "productName",
+                "productSlug",
+                "sku",
+                "quantity",
+                "unitPriceMinor",
+                "lineTotalMinor",
+                "currency"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "method": { "type": "string", "enum": ["np_warehouse", "np_postomat"] },
+              "cityRef": { "type": "string", "minLength": 1 },
+              "warehouseRef": { "type": "string", "minLength": 1 },
+              "cityLabel": { "type": "string", "minLength": 1 },
+              "warehouseLabel": { "type": "string", "minLength": 1 }
+            },
+            "required": ["method", "cityRef", "warehouseRef", "cityLabel", "warehouseLabel"],
+            "additionalProperties": false
+          },
+          "deliveryChargeMode": { "type": "string", "const": "recipient_pays_carrier" },
+          "carrierEstimateMinor": { "type": "null" },
+          "paymentMethod": { "type": "string", "const": "cash_on_delivery" },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber",
+          "currency",
+          "subtotalMinor",
+          "discountMinor",
+          "shippingMinor",
+          "totalMinor",
+          "items",
+          "delivery",
+          "deliveryChargeMode",
+          "carrierEstimateMinor",
+          "paymentMethod",
+          "placedAt"
+        ],
+        "additionalProperties": false
+      },
       "ProductQuery": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2569,9 +2695,14 @@
           "contact": {
             "type": "object",
             "properties": {
-              "firstName": { "type": "string", "minLength": 1 },
-              "lastName": { "type": "string", "minLength": 1 },
-              "phone": { "type": "string", "minLength": 5 }
+              "firstName": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "lastName": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "phone": { "type": "string", "pattern": "^\\+380\\d{9}$" },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              }
             },
             "required": ["firstName", "lastName", "phone"],
             "additionalProperties": false
@@ -2580,13 +2711,14 @@
             "type": "object",
             "properties": {
               "method": { "type": "string", "enum": ["np_warehouse", "np_postomat"] },
-              "cityRef": { "type": "string", "minLength": 1 },
-              "warehouseRef": { "type": "string", "minLength": 1 }
+              "cityRef": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "warehouseRef": { "type": "string", "minLength": 1, "maxLength": 100 }
             },
             "required": ["method", "cityRef", "warehouseRef"],
             "additionalProperties": false
           },
-          "paymentMethod": { "type": "string", "const": "cash_on_delivery" }
+          "paymentMethod": { "type": "string", "const": "cash_on_delivery" },
+          "comment": { "type": "string", "maxLength": 500 }
         },
         "required": ["quoteId", "contact", "delivery", "paymentMethod"],
         "additionalProperties": false
@@ -2911,18 +3043,40 @@
     },
     "/orders": {
       "post": {
-        "operationId": "reservedCheckoutWrite",
-        "description": "Reserved for C3. Valid request returns 501.",
+        "operationId": "createOrder",
+        "description": "Atomic COD checkout; test delivery adapter only until live carrier validation ships.",
         "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/ReservedCheckoutWrite" }
-            }
+            "application/json": { "schema": { "$ref": "#/components/schemas/CheckoutCreateInput" } }
           }
         },
         "responses": {
+          "200": {
+            "description": "Replayed checkout receipt",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckoutReceiptDTO" }
+              }
+            }
+          },
+          "201": {
+            "description": "Created order receipt",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckoutReceiptDTO" }
+              }
+            }
+          },
           "400": {
             "description": "Structured error",
             "content": {
@@ -2935,7 +3089,56 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
             }
           },
-          "501": {
+          "409": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "503": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          }
+        }
+      }
+    },
+    "/checkout/requests/{key}": {
+      "get": {
+        "operationId": "getCheckoutRequest",
+        "description": "Recover the receipt for an owner-scoped idempotency key.",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed checkout receipt",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckoutReceiptDTO" }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "404": {
             "description": "Structured error",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }

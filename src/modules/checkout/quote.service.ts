@@ -174,5 +174,20 @@ export async function assertQuoteCurrentInTransaction(tx: Tx, userId: string, qu
   }
   if (fingerprint(lines, delivery) !== quote.pricingFingerprint)
     throw new DomainError(409, 'QUOTE_CHANGED', 'Quote changed; request a new one')
+  let currentSubtotal: number
+  try {
+    currentSubtotal = sumMinor(lines.map((line) => line.lineTotalMinor))
+  } catch {
+    throw new DomainError(409, 'QUOTE_CHANGED', 'Quote changed; request a new one')
+  }
+  if (
+    quote.currency !== 'UAH' ||
+    quote.deliveryChargeMode !== chargeMode ||
+    quote.subtotalMinor !== BigInt(currentSubtotal) ||
+    quote.discountMinor !== 0n ||
+    quote.shippingMinor !== 0n ||
+    quote.totalMinor !== BigInt(currentSubtotal)
+  )
+    throw new DomainError(409, 'QUOTE_CHANGED', 'Quote changed; request a new one')
   return { cart, quote, lines, delivery }
 }

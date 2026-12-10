@@ -29,6 +29,8 @@ const schemas = {
   QuoteRequest: contract.quoteRequest,
   QuoteLineDTO: contract.quoteLineDTO,
   QuoteDeliveryDTO: contract.quoteDeliveryDTO,
+  CheckoutCreateInput: contract.checkoutCreateInput,
+  CheckoutReceiptDTO: contract.checkoutReceiptDTO,
   ProductQuery: contract.productQuery,
   AdminProductQuery: contract.adminProductQuery,
   ReservedCartWrite: contract.reservedCartWrite,
@@ -53,7 +55,7 @@ const document = {
     title: 'Coffeo API contract',
     version: '1.0.0',
     description:
-      'Versioned catalog, cart and test-only quote contract. Order writes remain reserved.',
+      'Versioned catalog, cart and test-only checkout contract. Live delivery validation is pending.',
   },
   servers: [{ url: '/v1' }],
   'x-contract-source-sha256': sha256,
@@ -200,14 +202,46 @@ const document = {
     },
     '/orders': {
       post: {
-        operationId: 'reservedCheckoutWrite',
-        description: 'Reserved for C3. Valid request returns 501.',
+        operationId: 'createOrder',
+        description:
+          'Atomic COD checkout; test delivery adapter only until live carrier validation ships.',
         security: [{ sessionCookie: [] }],
+        parameters: [
+          {
+            name: 'Idempotency-Key',
+            in: 'header',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
         requestBody: {
           required: true,
-          content: { 'application/json': { schema: ref('ReservedCheckoutWrite') } },
+          content: { 'application/json': { schema: ref('CheckoutCreateInput') } },
         },
-        responses: { '400': errorResponse, '401': errorResponse, '501': errorResponse },
+        responses: {
+          '200': response('CheckoutReceiptDTO', 'Replayed checkout receipt'),
+          '201': response('CheckoutReceiptDTO', 'Created order receipt'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '409': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
+    '/checkout/requests/{key}': {
+      get: {
+        operationId: 'getCheckoutRequest',
+        description: 'Recover the receipt for an owner-scoped idempotency key.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'key', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          '200': response('CheckoutReceiptDTO', 'Completed checkout receipt'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '404': errorResponse,
+        },
       },
     },
     '/admin/products': {

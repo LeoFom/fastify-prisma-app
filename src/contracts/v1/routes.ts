@@ -9,6 +9,7 @@ import { ProductListController } from '../../modules/product/product-list.contro
 import { StockAdjustmentController } from '../../modules/product/stock-adjustment.controller'
 import { CartRevisionService } from '../../modules/cart/cart-revision.service'
 import { QuoteService } from '../../modules/checkout/quote.service'
+import { CheckoutService } from '../../modules/checkout/checkout.service'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -39,6 +40,7 @@ export async function v1Routes(app: FastifyInstance) {
   const stockAdjustments = new StockAdjustmentController()
   const carts = new CartRevisionService(prisma)
   const quotes = new QuoteService(prisma)
+  const checkout = new CheckoutService(prisma)
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -145,14 +147,15 @@ export async function v1Routes(app: FastifyInstance) {
     return reply.code(201).send(await quotes.create(request.user.userId, input))
   })
   app.post('/orders', { preHandler: authMiddleware }, async (request, reply) => {
-    reservedCheckoutWrite.parse(request.body)
-    return fail(
-      reply,
-      request,
-      501,
-      'FEATURE_NOT_AVAILABLE',
-      'Quote-based checkout is not available yet',
-    )
+    const input = reservedCheckoutWrite.parse(request.body)
+    const key = z.uuid().parse(request.headers['idempotency-key'])
+    const result = await checkout.create(request.user.userId, request.user.email, input, key)
+    if (result.replayed) reply.header('Idempotency-Replayed', 'true')
+    return reply.code(result.replayed ? 200 : 201).send(result.receipt)
+  })
+  app.get('/checkout/requests/:key', { preHandler: authMiddleware }, async (request) => {
+    const { key } = z.strictObject({ key: z.uuid() }).parse(request.params)
+    return checkout.findRequest(request.user.userId, key)
   })
   app.post(
     '/admin/products',

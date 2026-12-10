@@ -167,6 +167,21 @@ export const orderDTO = z.strictObject({
   items: z.array(orderItemDTO),
   placedAt: isoDate,
 })
+export const checkoutReceiptDTO = z.strictObject({
+  orderId: uuid,
+  orderNumber: z.string().min(1),
+  currency: z.literal('UAH'),
+  subtotalMinor: minor,
+  discountMinor: minor,
+  shippingMinor: minor,
+  totalMinor: minor,
+  items: z.array(quoteLineDTO).min(1).max(50),
+  delivery: quoteDeliveryDTO,
+  deliveryChargeMode: z.literal('recipient_pays_carrier'),
+  carrierEstimateMinor: z.null(),
+  paymentMethod: z.literal('cash_on_delivery'),
+  placedAt: isoDate,
+})
 
 export const apiError = z.strictObject({
   error: z.strictObject({
@@ -339,26 +354,31 @@ export const cartPatchInput = z.strictObject({
   quantity: z.number().int().positive(),
   expectedRevision: z.number().int().nonnegative(),
 })
-export const reservedCheckoutWrite = z.strictObject({
+export const checkoutCreateInput = z.strictObject({
   quoteId: uuid,
   contact: z.strictObject({
-    firstName: z.string().min(1),
-    lastName: z.string().min(1),
-    phone: z.string().min(5),
+    firstName: z.string().trim().min(1).max(80),
+    lastName: z.string().trim().min(1).max(80),
+    phone: z.string().regex(/^\+380\d{9}$/),
+    email: z.email().optional(),
   }),
   delivery: z.strictObject({
     method: z.enum(['np_warehouse', 'np_postomat']),
-    cityRef: z.string().min(1),
-    warehouseRef: z.string().min(1),
+    cityRef: z.string().trim().min(1).max(100),
+    warehouseRef: z.string().trim().min(1).max(100),
   }),
   paymentMethod: z.literal('cash_on_delivery'),
+  comment: z.string().trim().max(500).optional(),
 })
+export const reservedCheckoutWrite = checkoutCreateInput
 
 export type ProductDTO = z.infer<typeof productDTO>
 export type CoffeeDetailsDTO = z.infer<typeof coffeeDetailsDTO>
 export type CartDTO = z.infer<typeof cartDTO>
 export type QuoteDTO = z.infer<typeof quoteDTO>
 export type QuoteRequest = z.infer<typeof quoteRequest>
+export type CheckoutCreateInput = z.infer<typeof checkoutCreateInput>
+export type CheckoutReceiptDTO = z.infer<typeof checkoutReceiptDTO>
 export type OrderDTO = z.infer<typeof orderDTO>
 export type ProfileDTO = z.infer<typeof profileDTO>
 export type ApiError = z.infer<typeof apiError>
