@@ -175,6 +175,11 @@ test('C3.3 atomic checkout: replay, stock race, price conflict and rollback', as
     )
     assert.equal(await prisma.cartItem.count({ where: { userId: alice.id } }), 0)
     assert.equal((await prisma.cart.findUniqueOrThrow({ where: { userId: alice.id } })).revision, 3)
+    const history = await inject(alice, 'GET', '/orders')
+    assert.equal(history.statusCode, 200, history.body)
+    assert.equal(history.json()[0].id, orderId)
+    assert.equal(history.json()[0].currency, 'UAH')
+    assert.equal(history.json()[0].totalAmount, 24.69)
 
     const recovered = await inject(alice, 'GET', `/v1/checkout/requests/${key}`)
     assert.equal(recovered.statusCode, 200, recovered.body)
