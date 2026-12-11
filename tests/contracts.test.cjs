@@ -104,7 +104,7 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
         {
           id,
           slug: `contract-${id}`,
-          name: 'Contract coffee',
+          name: `Contract coffee ${id}`,
           category: 'Coffee',
           price: '12.34',
           currency: 'USD',
@@ -122,7 +122,7 @@ test('v1 catalog and profile follow schemas; unknown writes fail before persiste
         },
       ],
     })
-    const catalog = await inject('GET', '/v1/products?pageSize=1', undefined, false)
+    const catalog = await inject('GET', `/v1/products?pageSize=1&q=${id}`, undefined, false)
     assert.equal(catalog.statusCode, 200, catalog.body)
     assert.equal(productsResponse.safeParse(catalog.json()).success, true)
     assert.equal(catalog.json().data.length, 1)
