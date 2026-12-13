@@ -6,7 +6,7 @@
     "description": "Versioned catalog, cart and test-only checkout contract. Live delivery validation is pending."
   },
   "servers": [{ "url": "/v1" }],
-  "x-contract-source-sha256": "5bdd8636c382065432bf8534f35919a4d85b457368b36c23c43d1b02eb01a904",
+  "x-contract-source-sha256": "7b1550b82f4225e9d8c3c12191641133c6ba7c5730b5f2a86853320cfd089bf0",
   "components": {
     "securitySchemes": {
       "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "accessToken" }
@@ -912,6 +912,7 @@
               "Refunded"
             ]
           },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
           "totalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           "itemCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -931,6 +932,7 @@
           "id",
           "orderNumber",
           "status",
+          "revision",
           "currency",
           "totalMinor",
           "itemCount",
@@ -961,6 +963,7 @@
               "Refunded"
             ]
           },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
           "totalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
           "itemCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -1046,7 +1049,8 @@
                   "postalCode": { "type": ["string", "null"] },
                   "addressLine1": { "type": "string" },
                   "addressLine2": { "type": ["string", "null"] },
-                  "method": { "type": ["string", "null"] }
+                  "method": { "type": ["string", "null"] },
+                  "trackingNumber": { "type": ["string", "null"] }
                 },
                 "required": [
                   "firstName",
@@ -1057,7 +1061,8 @@
                   "postalCode",
                   "addressLine1",
                   "addressLine2",
-                  "method"
+                  "method",
+                  "trackingNumber"
                 ],
                 "additionalProperties": false
               },
@@ -1139,6 +1144,7 @@
           "id",
           "orderNumber",
           "status",
+          "revision",
           "currency",
           "totalMinor",
           "itemCount",
@@ -1182,6 +1188,7 @@
                     "Refunded"
                   ]
                 },
+                "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
                 "totalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                 "itemCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -1201,6 +1208,7 @@
                 "id",
                 "orderNumber",
                 "status",
+                "revision",
                 "currency",
                 "totalMinor",
                 "itemCount",
@@ -1249,6 +1257,7 @@
                   "Refunded"
                 ]
               },
+              "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
               "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
               "totalMinor": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
               "itemCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
@@ -1338,7 +1347,8 @@
                       "postalCode": { "type": ["string", "null"] },
                       "addressLine1": { "type": "string" },
                       "addressLine2": { "type": ["string", "null"] },
-                      "method": { "type": ["string", "null"] }
+                      "method": { "type": ["string", "null"] },
+                      "trackingNumber": { "type": ["string", "null"] }
                     },
                     "required": [
                       "firstName",
@@ -1349,7 +1359,8 @@
                       "postalCode",
                       "addressLine1",
                       "addressLine2",
-                      "method"
+                      "method",
+                      "trackingNumber"
                     ],
                     "additionalProperties": false
                   },
@@ -1438,6 +1449,7 @@
               "id",
               "orderNumber",
               "status",
+              "revision",
               "currency",
               "totalMinor",
               "itemCount",
@@ -1456,6 +1468,74 @@
           }
         },
         "required": ["data"],
+        "additionalProperties": false
+      },
+      "OrderTransitionInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "action": { "type": "string", "enum": ["accept", "cancel", "ship", "deliver"] },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "expectedRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "reason": { "type": "string", "minLength": 3, "maxLength": 500 },
+          "trackingNumber": { "type": "string", "pattern": "^\\d{14}$" }
+        },
+        "required": ["action", "operationId", "expectedRevision"],
+        "additionalProperties": false
+      },
+      "OrderTransitionResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "orderId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "eventId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Pending",
+                  "Paid",
+                  "Processing",
+                  "Shipped",
+                  "Delivered",
+                  "Cancelled",
+                  "Refunded"
+                ]
+              },
+              "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "inventoryState": {
+                "type": "string",
+                "enum": ["LegacyUntracked", "Reserved", "Committed", "Released"]
+              },
+              "trackingNumber": { "type": ["string", "null"] }
+            },
+            "required": [
+              "orderId",
+              "eventId",
+              "status",
+              "revision",
+              "inventoryState",
+              "trackingNumber"
+            ],
+            "additionalProperties": false
+          },
+          "replayed": { "type": "boolean" }
+        },
+        "required": ["data", "replayed"],
         "additionalProperties": false
       },
       "OrderListQuery": {
@@ -3895,6 +3975,75 @@
             }
           },
           "404": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "503": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/actions": {
+      "post": {
+        "operationId": "transitionAdminOrder",
+        "description": "Idempotent admin action with expected revision; cancellation releases stock once.",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrderTransitionInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transition or idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrderTransitionResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "403": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "404": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "409": {
             "description": "Structured error",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }

@@ -23,6 +23,7 @@ function summary(row: OrderSummaryRow | OrderDetailRow) {
     id: row.id,
     orderNumber: row.orderNumber,
     status: row.status,
+    revision: row.revision,
     currency: row.currency,
     totalMinor: decimalToMinor(row.totalAmount),
     itemCount,
@@ -61,6 +62,7 @@ function detail(row: OrderDetailRow) {
             addressLine1: row.shippingAddress.addressLine1,
             addressLine2: row.shippingAddress.addressLine2,
             method: row.shippingAddress.deliveryMethod,
+            trackingNumber: row.shippingAddress.trackingNumber,
           }
         : null,
       payment: row.payment

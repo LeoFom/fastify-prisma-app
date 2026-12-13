@@ -16,6 +16,8 @@ const schemas = {
   OrderDetailDTO: contract.orderDetailDTO,
   OrderListResponse: contract.orderListResponse,
   OrderDetailResponse: contract.orderDetailResponse,
+  OrderTransitionInput: contract.orderTransitionInput,
+  OrderTransitionResponse: contract.orderTransitionResponse,
   OrderListQuery: contract.orderListQuery,
   AdminOrderListQuery: contract.adminOrderListQuery,
   Pagination: contract.page,
@@ -302,6 +304,30 @@ const document = {
           '401': errorResponse,
           '403': errorResponse,
           '404': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
+    '/admin/orders/{id}/actions': {
+      post: {
+        operationId: 'transitionAdminOrder',
+        description:
+          'Idempotent admin action with expected revision; cancellation releases stock once.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: ref('OrderTransitionInput') } },
+        },
+        responses: {
+          '200': response('OrderTransitionResponse', 'Transition or idempotent replay'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '404': errorResponse,
+          '409': errorResponse,
           '503': errorResponse,
         },
       },

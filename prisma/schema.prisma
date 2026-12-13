@@ -497,6 +497,7 @@ model ShippingAddress {
   cityRef String?
   warehouseRef String?
   deliveryChargeMode String? @db.VarChar(32)
+  trackingNumber String? @unique @db.VarChar(14)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 

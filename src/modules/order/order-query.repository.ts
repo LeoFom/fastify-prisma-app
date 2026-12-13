@@ -5,6 +5,7 @@ export const orderSummarySelect = {
   id: true,
   orderNumber: true,
   status: true,
+  revision: true,
   currency: true,
   totalAmount: true,
   placedAt: true,

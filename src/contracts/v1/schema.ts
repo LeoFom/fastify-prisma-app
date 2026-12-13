@@ -189,6 +189,7 @@ export const orderSummaryDTO = z.strictObject({
   id: uuid,
   orderNumber: z.string(),
   status: orderStatus,
+  revision: z.number().int().nonnegative(),
   currency,
   totalMinor: minor,
   itemCount: z.number().int().nonnegative(),
@@ -225,6 +226,7 @@ export const orderDetailDTO = orderSummaryDTO.extend({
       addressLine1: z.string(),
       addressLine2: z.string().nullable(),
       method: z.string().nullable(),
+      trackingNumber: z.string().nullable(),
     })
     .nullable(),
   payment: z
@@ -245,6 +247,48 @@ export const orderDetailDTO = orderSummaryDTO.extend({
   ),
 })
 export const orderDetailResponse = z.strictObject({ data: orderDetailDTO })
+export const orderTransitionInput = z
+  .strictObject({
+    action: z.enum(['accept', 'cancel', 'ship', 'deliver']),
+    operationId: uuid,
+    expectedRevision: z.number().int().nonnegative(),
+    reason: z.string().trim().min(3).max(500).optional(),
+    trackingNumber: z
+      .string()
+      .regex(/^\d{14}$/)
+      .optional(),
+  })
+  .superRefine((input, context) => {
+    if (input.action === 'cancel' && !input.reason)
+      context.addIssue({
+        code: 'custom',
+        path: ['reason'],
+        message: 'Cancellation reason required',
+      })
+    if (input.action === 'ship' && !input.trackingNumber)
+      context.addIssue({
+        code: 'custom',
+        path: ['trackingNumber'],
+        message: 'Tracking number required',
+      })
+    if (input.action !== 'ship' && input.trackingNumber)
+      context.addIssue({
+        code: 'custom',
+        path: ['trackingNumber'],
+        message: 'Unexpected tracking number',
+      })
+  })
+export const orderTransitionResponse = z.strictObject({
+  data: z.strictObject({
+    orderId: uuid,
+    eventId: uuid,
+    status: orderStatus,
+    revision: z.number().int().nonnegative(),
+    inventoryState: z.enum(['LegacyUntracked', 'Reserved', 'Committed', 'Released']),
+    trackingNumber: z.string().nullable(),
+  }),
+  replayed: z.boolean(),
+})
 export const checkoutReceiptDTO = z.strictObject({
   orderId: uuid,
   orderNumber: z.string().min(1),

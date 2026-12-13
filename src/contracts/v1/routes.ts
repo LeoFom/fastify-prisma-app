@@ -11,6 +11,7 @@ import { CartRevisionService } from '../../modules/cart/cart-revision.service'
 import { QuoteService } from '../../modules/checkout/quote.service'
 import { CheckoutService } from '../../modules/checkout/checkout.service'
 import { OrderQueryController } from '../../modules/order/order-query.controller'
+import { OrderTransitionController } from '../../modules/order/order-transition.controller'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -43,6 +44,7 @@ export async function v1Routes(app: FastifyInstance) {
   const quotes = new QuoteService(prisma)
   const checkout = new CheckoutService(prisma)
   const orderQueries = new OrderQueryController()
+  const orderTransitions = new OrderTransitionController()
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -166,6 +168,11 @@ export async function v1Routes(app: FastifyInstance) {
     '/admin/orders/:id',
     { preHandler: [authMiddleware, adminMiddleware] },
     orderQueries.getAdmin,
+  )
+  app.post(
+    '/admin/orders/:id/actions',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    orderTransitions.apply,
   )
   app.get('/checkout/requests/:key', { preHandler: authMiddleware }, async (request) => {
     const { key } = z.strictObject({ key: z.uuid() }).parse(request.params)
