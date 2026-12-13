@@ -431,6 +431,9 @@ model Order {
   payment Payment?
 
   @@index([userId])
+  @@index([userId, placedAt(sort: Desc), id(sort: Desc)], map: "orders_user_placed_id_idx")
+  @@index([status, placedAt(sort: Desc), id(sort: Desc)], map: "orders_status_placed_id_idx")
+  @@index([placedAt(sort: Desc), id(sort: Desc)], map: "orders_placed_id_idx")
 
   @@map("orders")
 }

@@ -27,7 +27,7 @@ const migrationNames = fs
   .sort()
 const baselineNames = migrationNames.filter((name) => name <= baselineHead)
 assert.equal(baselineNames.length, 8, 'Production baseline changed')
-assert.equal(migrationNames.length, 17, 'Review the rehearsal when migrations change')
+assert.equal(migrationNames.length, 18, 'Review the rehearsal when migrations change')
 
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'coffeo-upgrade-'))
 const temporaryMigrations = path.join(temporaryRoot, 'migrations')
@@ -135,6 +135,14 @@ async function main() {
       [productId],
     )
     assert.deepEqual(stock.rows, [{ kind: 'Baseline', delta: 5, balanceAfter: 5 }])
+    const orderIndexes = await client.query(
+      `SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'orders' AND indexname = ANY($1::text[]) ORDER BY indexname`,
+      [['orders_placed_id_idx', 'orders_status_placed_id_idx', 'orders_user_placed_id_idx']],
+    )
+    assert.deepEqual(
+      orderIndexes.rows.map((row) => row.indexname),
+      ['orders_placed_id_idx', 'orders_status_placed_id_idx', 'orders_user_placed_id_idx'],
+    )
 
     await client.query('BEGIN')
     await assert.rejects(
@@ -150,7 +158,7 @@ async function main() {
     await client.query('DELETE FROM carts WHERE "userId" = $1', [userId])
     await client.query('DELETE FROM users WHERE id = $1', [userId])
     await client.query('DELETE FROM products WHERE id = $1', [productId])
-    console.log('Upgrade rehearsal passed: 8 existing + 9 pending migrations, history preserved')
+    console.log('Upgrade rehearsal passed: 8 existing + 10 pending migrations, history preserved')
   } finally {
     await client.end().catch(() => {})
     fs.rmSync(temporaryRoot, { recursive: true, force: true })

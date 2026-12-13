@@ -167,6 +167,84 @@ export const orderDTO = z.strictObject({
   items: z.array(orderItemDTO),
   placedAt: isoDate,
 })
+export const orderStatus = orderDTO.shape.status
+export const paymentStatus = z.enum(['Pending', 'Paid', 'Failed', 'Refunded'])
+export const orderListQuery = z.strictObject({
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+})
+export const adminOrderListQuery = orderListQuery
+  .extend({
+    number: z.string().trim().min(1).max(100).optional(),
+    status: orderStatus.optional(),
+    dateFrom: z.iso.date().optional(),
+    dateTo: z.iso.date().optional(),
+  })
+  .refine((query) => !query.dateFrom || !query.dateTo || query.dateFrom <= query.dateTo, {
+    message: 'dateFrom must be before dateTo',
+    path: ['dateTo'],
+  })
+export const orderIdParam = z.strictObject({ id: uuid })
+export const orderSummaryDTO = z.strictObject({
+  id: uuid,
+  orderNumber: z.string(),
+  status: orderStatus,
+  currency,
+  totalMinor: minor,
+  itemCount: z.number().int().nonnegative(),
+  paymentStatus: paymentStatus.nullable(),
+  placedAt: isoDate,
+})
+export const orderListResponse = z.strictObject({ data: z.array(orderSummaryDTO), page })
+export const orderDetailDTO = orderSummaryDTO.extend({
+  subtotalMinor: minor,
+  shippingMinor: minor,
+  discountMinor: minor,
+  items: z.array(
+    z.strictObject({
+      id: uuid,
+      productName: z.string(),
+      productSlug: z.string(),
+      sku: z.string().nullable(),
+      weightGrams: z.number().int().nullable(),
+      quantity: z.number().int().positive(),
+      unitPriceMinor: minor,
+      discountPercent: z.string().regex(/^\d{1,3}\.\d{2}$/),
+      currency,
+    }),
+  ),
+  contact: z.strictObject({ email: z.string(), phone: z.string().nullable() }),
+  delivery: z
+    .strictObject({
+      firstName: z.string(),
+      lastName: z.string(),
+      phone: z.string().nullable(),
+      country: z.string(),
+      city: z.string(),
+      postalCode: z.string().nullable(),
+      addressLine1: z.string(),
+      addressLine2: z.string().nullable(),
+      method: z.string().nullable(),
+    })
+    .nullable(),
+  payment: z
+    .strictObject({
+      method: z.string(),
+      status: paymentStatus,
+      amountMinor: minor,
+      paidAt: isoDate.nullable(),
+    })
+    .nullable(),
+  events: z.array(
+    z.strictObject({
+      action: z.string(),
+      fromStatus: orderStatus.nullable(),
+      toStatus: orderStatus,
+      createdAt: isoDate,
+    }),
+  ),
+})
+export const orderDetailResponse = z.strictObject({ data: orderDetailDTO })
 export const checkoutReceiptDTO = z.strictObject({
   orderId: uuid,
   orderNumber: z.string().min(1),

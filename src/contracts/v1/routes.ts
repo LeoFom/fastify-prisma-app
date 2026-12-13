@@ -10,6 +10,7 @@ import { StockAdjustmentController } from '../../modules/product/stock-adjustmen
 import { CartRevisionService } from '../../modules/cart/cart-revision.service'
 import { QuoteService } from '../../modules/checkout/quote.service'
 import { CheckoutService } from '../../modules/checkout/checkout.service'
+import { OrderQueryController } from '../../modules/order/order-query.controller'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
 import {
   productIdParam,
@@ -41,6 +42,7 @@ export async function v1Routes(app: FastifyInstance) {
   const carts = new CartRevisionService(prisma)
   const quotes = new QuoteService(prisma)
   const checkout = new CheckoutService(prisma)
+  const orderQueries = new OrderQueryController()
   app.addHook('onSend', async (request, reply, payload) => {
     if (reply.statusCode < 400 || !payload || typeof payload !== 'string') return payload
     try {
@@ -153,6 +155,18 @@ export async function v1Routes(app: FastifyInstance) {
     if (result.replayed) reply.header('Idempotency-Replayed', 'true')
     return reply.code(result.replayed ? 200 : 201).send(result.receipt)
   })
+  app.get('/orders', { preHandler: authMiddleware }, orderQueries.listCustomer)
+  app.get('/orders/:id', { preHandler: authMiddleware }, orderQueries.getCustomer)
+  app.get(
+    '/admin/orders',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    orderQueries.listAdmin,
+  )
+  app.get(
+    '/admin/orders/:id',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    orderQueries.getAdmin,
+  )
   app.get('/checkout/requests/:key', { preHandler: authMiddleware }, async (request) => {
     const { key } = z.strictObject({ key: z.uuid() }).parse(request.params)
     return checkout.findRequest(request.user.userId, key)

@@ -12,6 +12,12 @@ const schemas = {
   CoffeeDetailsDTO: contract.coffeeDetailsDTO,
   OrderDTO: contract.orderDTO,
   OrderItemDTO: contract.orderItemDTO,
+  OrderSummaryDTO: contract.orderSummaryDTO,
+  OrderDetailDTO: contract.orderDetailDTO,
+  OrderListResponse: contract.orderListResponse,
+  OrderDetailResponse: contract.orderDetailResponse,
+  OrderListQuery: contract.orderListQuery,
+  AdminOrderListQuery: contract.adminOrderListQuery,
   Pagination: contract.page,
   ProductDTO: contract.productDTO,
   ProductCreateInput: contract.productCreateInput,
@@ -201,6 +207,21 @@ const document = {
       },
     },
     '/orders': {
+      get: {
+        operationId: 'listMyOrders',
+        description: 'Owner-scoped, newest-first order summaries with stable pagination.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'pageSize', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50 } },
+        ],
+        responses: {
+          '200': response('OrderListResponse', 'Own order summaries'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '503': errorResponse,
+        },
+      },
       post: {
         operationId: 'createOrder',
         description:
@@ -224,6 +245,63 @@ const document = {
           '400': errorResponse,
           '401': errorResponse,
           '409': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
+    '/orders/{id}': {
+      get: {
+        operationId: 'getMyOrder',
+        description: 'Own order detail; foreign and missing IDs both return 404.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          '200': response('OrderDetailResponse', 'Own order detail'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '404': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
+    '/admin/orders': {
+      get: {
+        operationId: 'listAdminOrders',
+        description: 'Admin-only order queue; filters and stable pagination.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'number', in: 'query', schema: { type: 'string', maxLength: 100 } },
+          { name: 'status', in: 'query', schema: { type: 'string' } },
+          { name: 'dateFrom', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'dateTo', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'pageSize', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50 } },
+        ],
+        responses: {
+          '200': response('OrderListResponse', 'Admin order summaries'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
+    '/admin/orders/{id}': {
+      get: {
+        operationId: 'getAdminOrder',
+        description: 'Admin-only order detail without internal payment or session secrets.',
+        security: [{ sessionCookie: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          '200': response('OrderDetailResponse', 'Admin order detail'),
+          '400': errorResponse,
+          '401': errorResponse,
+          '403': errorResponse,
+          '404': errorResponse,
           '503': errorResponse,
         },
       },
