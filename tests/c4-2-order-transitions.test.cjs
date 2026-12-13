@@ -268,6 +268,21 @@ test('C4.2 transitions preserve stock, history, revision and operation identity'
       (await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).stockQuantity,
       8,
     )
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${broken.id}::uuid FOR UPDATE`
+      const blocked = request(admin, broken.id, {
+        action: 'accept',
+        operationId: randomUUID(),
+        expectedRevision: 0,
+      })
+      const response = await blocked
+      assert.equal(response.statusCode, 503, response.body)
+      assert.equal(response.json().error.code, 'ORDER_BUSY')
+    })
+    assert.equal(
+      (await prisma.order.findUniqueOrThrow({ where: { id: broken.id } })).status,
+      'Pending',
+    )
     const concurrent = await makeOrder(customer.id, product)
     const concurrentAction = {
       action: 'cancel',

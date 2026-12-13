@@ -30,8 +30,29 @@ function hashAction(orderId: string, actorId: string, input: Input) {
 
 function errorCode(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined
-  if ('code' in error && typeof error.code === 'string') return error.code
+  const topCode = 'code' in error && typeof error.code === 'string' ? error.code : undefined
+  if (
+    topCode === 'P2010' &&
+    'meta' in error &&
+    error.meta &&
+    typeof error.meta === 'object' &&
+    'code' in error.meta &&
+    typeof error.meta.code === 'string'
+  )
+    return error.meta.code
+  if (topCode) return topCode
+  if ('cause' in error) return errorCode(error.cause)
   return undefined
+}
+
+function isLockTimeout(error: unknown): boolean {
+  if (errorCode(error) === '55P03') return true
+  if (!error || typeof error !== 'object') return false
+  if ('message' in error && typeof error.message === 'string')
+    if (/55P03|lock timeout/i.test(error.message)) return true
+  if ('meta' in error && error.meta && typeof error.meta === 'object')
+    if (/55P03|lock timeout/i.test(JSON.stringify(error.meta))) return true
+  return 'cause' in error && isLockTimeout(error.cause)
 }
 
 export class OrderTransitionService {
@@ -120,7 +141,7 @@ export class OrderTransitionService {
         return this.result(tx, orderId, event.id, false)
       }, budget)
     } catch (error) {
-      if (errorCode(error) === '55P03')
+      if (isLockTimeout(error) || errorCode(error) === 'P2028')
         throw new DomainError(503, 'ORDER_BUSY', 'Order is busy; retry the same operation')
       if (errorCode(error) === 'P2002') {
         const prior = await this.db.orderEvent.findUnique({

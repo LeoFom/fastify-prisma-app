@@ -8,7 +8,7 @@
 
 ## Перевірки й відкриті пункти
 
-Синтетичний PostgreSQL тест має перевірити 401/403, валідацію, повтор і колізію operationId, одноразовий release, конфлікт ревізії, недозволений cancel після Shipped, LegacyUntracked без credit, rollback без Reserve evidence та два конкурентні однакові cancel. Локальні lint, format, typecheck, Prisma validate, контракт і build запускаються окремо. CI та production не позначати готовими до фактичної перевірки.
+Синтетичний PostgreSQL тест перевіряє 401/403, валідацію, повтор і колізію operationId, одноразовий release, конфлікт ревізії, недозволений cancel після Shipped, LegacyUntracked без credit, rollback без Reserve evidence, два конкурентні однакові cancel та SQL lock timeout як 503. Локальні lint, format, typecheck, Prisma validate, контракт і build пройшли. [Перший API CI](https://github.com/LeoFom/fastify-prisma-app/actions/runs/49168059649) пройшов; додаткове виправлення lock timeout перевіряється окремим CI. Production не змінювалася.
 
 - BFF ще потребує синхронізації нового контракту; C4.1 web-копія відповідає лише C4.1 API. Не перемикати web на C4.2 API без оновлення.
 - C4.3 менеджерський UI, C4.4 COD accounting, C4.5 сторінка покупця та C5 live НП залишаються окремими роботами.
