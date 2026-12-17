@@ -5,6 +5,10 @@ import { OrderQueryService } from './order-query.service'
 export class OrderQueryController {
   constructor(private readonly service = new OrderQueryService()) {}
 
+  codReceiptsSummary = async (_request: FastifyRequest, reply: FastifyReply) => {
+    return reply.send(await this.service.codReceiptsSummary())
+  }
+
   listCustomer = async (request: FastifyRequest, reply: FastifyReply) => {
     return reply.send(
       await this.service.listCustomer(request.user.userId, orderListQuery.parse(request.query)),

@@ -4,7 +4,7 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
- provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -111,6 +111,7 @@ model User {
   checkoutQuotes      CheckoutQuote[]
   checkoutRequests    CheckoutRequest[]
   orderEvents         OrderEvent[]
+  paymentEvents       PaymentEvent[]
   membershipPass      MembershipPass?
   newsletterSubscribe NewsletterSubscriber?
   activityEvents      ActivityEvent[]
@@ -120,20 +121,20 @@ model User {
 }
 
 model Session {
-  id           String   @id @default(uuid()) @db.Uuid
-  userId       String   @db.Uuid
-  refreshToken String   @unique
-  currentJti   String?  @unique @db.Uuid
-  currentIssuedAt DateTime?
-  previousRefreshHash String? @unique
-  previousValidUntil DateTime?
-  rotationVersion Int @default(0)
-  revokedAt DateTime?
-  signingKeyId String?
-  userAgent    String?
-  ipAddress    String?
-  expiresAt    DateTime
-  createdAt    DateTime @default(now())
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  refreshToken        String    @unique
+  currentJti          String?   @unique @db.Uuid
+  currentIssuedAt     DateTime?
+  previousRefreshHash String?   @unique
+  previousValidUntil  DateTime?
+  rotationVersion     Int       @default(0)
+  revokedAt           DateTime?
+  signingKeyId        String?
+  userAgent           String?
+  ipAddress           String?
+  expiresAt           DateTime
+  createdAt           DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -143,9 +144,9 @@ model Session {
 }
 
 model Task {
-  id        Int      @id @default(autoincrement())
+  id        Int     @id @default(autoincrement())
   title     String
-  completed Boolean  @default(false)
+  completed Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -222,10 +223,10 @@ model CoffeeDetails {
 
   processingMethod ProcessingMethod?
 
-  scaScore Decimal? @db.Decimal(5,2)
+  scaScore Decimal? @db.Decimal(5, 2)
 
   arabicaPercent Int?
-  robustaPercent  Int?
+  robustaPercent Int?
 
   acidity    Int?
   sweetness  Int?
@@ -250,7 +251,6 @@ model CoffeeDetails {
   @@index([roast])
   @@index([processingMethod])
   @@index([weightGrams])
-
   @@map("coffee_details")
 }
 
@@ -263,31 +263,31 @@ model Product {
   name String
 
   description String?
-  imageUrl String?
+  imageUrl    String?
 
   category ProductCategory
 
-  price Decimal @db.Decimal(10,2)
+  price Decimal @db.Decimal(10, 2)
 
   currency String @default("USD")
 
-  memberDiscountPercent Decimal @default(0) @db.Decimal(5,2)
+  memberDiscountPercent Decimal @default(0) @db.Decimal(5, 2)
 
   stockQuantity Int @default(0)
 
   isActive Boolean @default(true)
-  revision Int @default(0)
+  revision Int     @default(0)
 
   brandId String? @db.Uuid
-  brand Brand? @relation(fields: [brandId], references: [id])
+  brand   Brand?  @relation(fields: [brandId], references: [id])
 
   coffeeDetails CoffeeDetails?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
   stockMovements StockMovement[]
 
   @@index([category])
@@ -296,7 +296,6 @@ model Product {
   @@index([category, createdAt, id])
   @@index([createdAt, id])
   @@index([brandId])
-
   @@map("products")
 }
 
@@ -308,22 +307,22 @@ enum StockMovementKind {
 }
 
 model StockMovement {
-  id String @id @default(uuid()) @db.Uuid
-  productId String @db.Uuid
-  orderId String? @db.Uuid
-  actorId String? @db.Uuid
-  kind StockMovementKind
-  delta Int
-  balanceAfter Int
-  movementKey String @unique
-  manualOperationId String? @unique @db.Uuid
-  actionHash String?
-  reason String?
-  createdAt DateTime @default(now())
+  id                String            @id @default(uuid()) @db.Uuid
+  productId         String            @db.Uuid
+  orderId           String?           @db.Uuid
+  actorId           String?           @db.Uuid
+  kind              StockMovementKind
+  delta             Int
+  balanceAfter      Int
+  movementKey       String            @unique
+  manualOperationId String?           @unique @db.Uuid
+  actionHash        String?
+  reason            String?
+  createdAt         DateTime          @default(now())
 
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
-  order Order? @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([productId, createdAt, id])
   @@index([orderId])
@@ -338,28 +337,28 @@ model Cart {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   checkoutQuotes CheckoutQuote[]
 
   @@map("carts")
 }
 
 model CheckoutQuote {
-  id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  cartId String @db.Uuid
-  cartRevision Int
-  pricingFingerprint String @db.VarChar(64)
-  currency String @db.VarChar(3)
-  subtotalMinor BigInt @db.BigInt
-  discountMinor BigInt @db.BigInt
-  shippingMinor BigInt @db.BigInt
-  totalMinor BigInt @db.BigInt
-  deliveryChargeMode String @db.VarChar(32)
-  itemsSnapshot Json
-  deliverySnapshot Json
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @db.Uuid
+  cartId             String   @db.Uuid
+  cartRevision       Int
+  pricingFingerprint String   @db.VarChar(64)
+  currency           String   @db.VarChar(3)
+  subtotalMinor      BigInt   @db.BigInt
+  discountMinor      BigInt   @db.BigInt
+  shippingMinor      BigInt   @db.BigInt
+  totalMinor         BigInt   @db.BigInt
+  deliveryChargeMode String   @db.VarChar(32)
+  itemsSnapshot      Json
+  deliverySnapshot   Json
+  expiresAt          DateTime
+  createdAt          DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
@@ -384,8 +383,8 @@ model CartItem {
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
   @@unique([userId, productId])
+  @@index([userId])
   @@map("cart_items")
 }
 
@@ -396,9 +395,9 @@ model Order {
 
   orderNumber String @unique
 
-  status OrderStatus @default(Pending)
+  status         OrderStatus    @default(Pending)
   inventoryState InventoryState @default(LegacyUntracked)
-  revision Int @default(0)
+  revision       Int            @default(0)
 
   email String
   phone String?
@@ -422,19 +421,19 @@ model Order {
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  items OrderItem[]
-  stockMovements StockMovement[]
+  items           OrderItem[]
+  stockMovements  StockMovement[]
   checkoutRequest CheckoutRequest?
-  events OrderEvent[]
+  events          OrderEvent[]
+  paymentEvents   PaymentEvent[]
 
   shippingAddress ShippingAddress?
-  payment Payment?
+  payment         Payment?
 
   @@index([userId])
   @@index([userId, placedAt(sort: Desc), id(sort: Desc)], map: "orders_user_placed_id_idx")
   @@index([status, placedAt(sort: Desc), id(sort: Desc)], map: "orders_status_placed_id_idx")
   @@index([placedAt(sort: Desc), id(sort: Desc)], map: "orders_placed_id_idx")
-
   @@map("orders")
 }
 
@@ -443,17 +442,17 @@ model OrderItem {
 
   orderId String @db.Uuid
 
-  productId String? @db.Uuid
+  productId       String? @db.Uuid
   sourceProductId String? @db.Uuid
 
   productName String
 
-  productSlug String
-  sku String?
-  weightGrams Int?
-  currency String? @db.VarChar(3)
+  productSlug    String
+  sku            String?
+  weightGrams    Int?
+  currency       String? @db.VarChar(3)
   lineTotalMinor BigInt? @db.BigInt
-  discountMinor BigInt? @db.BigInt
+  discountMinor  BigInt? @db.BigInt
 
   imageUrl String?
 
@@ -472,7 +471,6 @@ model OrderItem {
   product Product? @relation(fields: [productId], references: [id])
 
   @@index([orderId])
-
   @@map("order_items")
 }
 
@@ -482,22 +480,22 @@ model ShippingAddress {
   orderId String @unique @db.Uuid
 
   firstName String
-  lastName String
+  lastName  String
 
   phone String?
 
   country String
-  city String
+  city    String
 
   postalCode String?
 
-  addressLine1 String
-  addressLine2 String?
-  deliveryMethod String? @db.VarChar(32)
-  cityRef String?
-  warehouseRef String?
+  addressLine1       String
+  addressLine2       String?
+  deliveryMethod     String? @db.VarChar(32)
+  cityRef            String?
+  warehouseRef       String?
   deliveryChargeMode String? @db.VarChar(32)
-  trackingNumber String? @unique @db.VarChar(14)
+  trackingNumber     String? @unique @db.VarChar(14)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -523,20 +521,40 @@ model Payment {
 
   createdAt DateTime @default(now())
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order  Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events PaymentEvent[]
 
   @@map("payments")
 }
 
-model CheckoutRequest {
-  id String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
-  key String @db.Uuid
-  canonicalRequestHash String @db.VarChar(64)
-  orderId String @unique @db.Uuid
-  completedAt DateTime @default(now())
+model PaymentEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @db.Uuid
+  paymentId   String   @unique(map: "payment_events_one_cod_receipt_per_payment_idx") @db.Uuid
+  actorId     String   @db.Uuid
+  operationId String   @unique @db.Uuid
+  actionHash  String   @db.VarChar(64)
+  amountMinor BigInt   @db.BigInt
+  currency    String   @db.VarChar(3)
+  recordedAt  DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, recordedAt, id])
+  @@map("payment_events")
+}
+
+model CheckoutRequest {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @db.Uuid
+  key                  String   @db.Uuid
+  canonicalRequestHash String   @db.VarChar(64)
+  orderId              String   @unique @db.Uuid
+  completedAt          DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
 
   @@unique([userId, key])
@@ -545,16 +563,16 @@ model CheckoutRequest {
 }
 
 model OrderEvent {
-  id String @id @default(uuid()) @db.Uuid
-  orderId String @db.Uuid
-  actorId String? @db.Uuid
-  action String @db.VarChar(32)
-  fromStatus OrderStatus?
-  toStatus OrderStatus
-  operationId String @unique @db.Uuid
-  actionHash String @db.VarChar(64)
-  reason String?
-  createdAt DateTime @default(now())
+  id          String       @id @default(uuid()) @db.Uuid
+  orderId     String       @db.Uuid
+  actorId     String?      @db.Uuid
+  action      String       @db.VarChar(32)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  operationId String       @unique @db.Uuid
+  actionHash  String       @db.VarChar(64)
+  reason      String?
+  createdAt   DateTime     @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
   actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)

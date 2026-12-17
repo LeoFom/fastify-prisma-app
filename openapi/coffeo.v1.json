@@ -6,7 +6,7 @@
     "description": "Versioned catalog, cart and test-only checkout contract. Live delivery validation is pending."
   },
   "servers": [{ "url": "/v1" }],
-  "x-contract-source-sha256": "7b1550b82f4225e9d8c3c12191641133c6ba7c5730b5f2a86853320cfd089bf0",
+  "x-contract-source-sha256": "4a2864b53a5b9400d3bc1dbe581298f9e4fd818f4f3bdc47ef30467d2be764ea",
   "components": {
     "securitySchemes": {
       "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "accessToken" }
@@ -1474,13 +1474,17 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
-          "action": { "type": "string", "enum": ["accept", "cancel", "ship", "deliver"] },
+          "action": {
+            "type": "string",
+            "enum": ["accept", "cancel", "ship", "deliver", "confirmCodPayment"]
+          },
           "operationId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "expectedRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "amountMinor": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
           "reason": { "type": "string", "minLength": 3, "maxLength": 500 },
           "trackingNumber": { "type": "string", "pattern": "^\\d{14}$" }
         },
@@ -1536,6 +1540,24 @@
           "replayed": { "type": "boolean" }
         },
         "required": ["data", "replayed"],
+        "additionalProperties": false
+      },
+      "CodReceiptsSummaryResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "currency": { "type": "string", "const": "UAH" },
+              "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "totalMinor": { "type": "string", "pattern": "^\\d+$" }
+            },
+            "required": ["currency", "count", "totalMinor"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["data"],
         "additionalProperties": false
       },
       "OrderListQuery": {
@@ -3989,10 +4011,45 @@
         }
       }
     },
+    "/admin/cod-receipts/summary": {
+      "get": {
+        "operationId": "getAdminCodReceiptsSummary",
+        "description": "Total confirmed COD receipts in UAH; pending and cancelled orders are excluded.",
+        "security": [{ "sessionCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Confirmed COD receipts summary",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CodReceiptsSummaryResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "403": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "503": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          }
+        }
+      }
+    },
     "/admin/orders/{id}/actions": {
       "post": {
         "operationId": "transitionAdminOrder",
-        "description": "Idempotent admin action with expected revision; cancellation releases stock once.",
+        "description": "Idempotent admin action with expected revision; cancellation releases stock once, COD confirmation records full received amount.",
         "security": [{ "sessionCookie": [] }],
         "parameters": [
           {
@@ -4310,3 +4367,7 @@
     }
   }
 }
+Length
+------
+177621
+

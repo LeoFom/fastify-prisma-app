@@ -165,6 +165,11 @@ export async function v1Routes(app: FastifyInstance) {
     orderQueries.listAdmin,
   )
   app.get(
+    '/admin/cod-receipts/summary',
+    { preHandler: [authMiddleware, adminMiddleware] },
+    orderQueries.codReceiptsSummary,
+  )
+  app.get(
     '/admin/orders/:id',
     { preHandler: [authMiddleware, adminMiddleware] },
     orderQueries.getAdmin,

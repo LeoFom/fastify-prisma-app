@@ -26,6 +26,14 @@ export type OrderDetailRow = Prisma.OrderGetPayload<{ include: typeof orderDetai
 export class OrderQueryRepository {
   constructor(private readonly db: PrismaClient = prisma) {}
 
+  async codReceiptsSummary() {
+    return this.db.paymentEvent.aggregate({
+      where: { currency: 'UAH' },
+      _sum: { amountMinor: true },
+      _count: true,
+    })
+  }
+
   async list(where: Prisma.OrderWhereInput, page: number, pageSize: number) {
     return this.db.$transaction([
       this.db.order.count({ where }),

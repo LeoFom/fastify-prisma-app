@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import type { z } from 'zod'
 import {
   adminOrderListQuery,
+  codReceiptsSummaryResponse,
   orderDetailResponse,
   orderListQuery,
   orderListResponse,
@@ -91,6 +92,17 @@ function endExclusive(date: string) {
 
 export class OrderQueryService {
   constructor(private readonly repository = new OrderQueryRepository()) {}
+
+  async codReceiptsSummary() {
+    const result = await this.repository.codReceiptsSummary()
+    return codReceiptsSummaryResponse.parse({
+      data: {
+        currency: 'UAH',
+        count: result._count,
+        totalMinor: (result._sum.amountMinor ?? 0n).toString(),
+      },
+    })
+  }
 
   async listCustomer(userId: string, query: CustomerQuery) {
     return this.list({ userId }, query)

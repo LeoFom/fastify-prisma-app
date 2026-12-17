@@ -249,9 +249,10 @@ export const orderDetailDTO = orderSummaryDTO.extend({
 export const orderDetailResponse = z.strictObject({ data: orderDetailDTO })
 export const orderTransitionInput = z
   .strictObject({
-    action: z.enum(['accept', 'cancel', 'ship', 'deliver']),
+    action: z.enum(['accept', 'cancel', 'ship', 'deliver', 'confirmCodPayment']),
     operationId: uuid,
     expectedRevision: z.number().int().nonnegative(),
+    amountMinor: minor.positive().optional(),
     reason: z.string().trim().min(3).max(500).optional(),
     trackingNumber: z
       .string()
@@ -277,6 +278,24 @@ export const orderTransitionInput = z
         path: ['trackingNumber'],
         message: 'Unexpected tracking number',
       })
+    if (input.action === 'confirmCodPayment' && input.amountMinor === undefined)
+      context.addIssue({
+        code: 'custom',
+        path: ['amountMinor'],
+        message: 'Confirmed amount required',
+      })
+    if (input.action !== 'confirmCodPayment' && input.amountMinor !== undefined)
+      context.addIssue({
+        code: 'custom',
+        path: ['amountMinor'],
+        message: 'Unexpected confirmed amount',
+      })
+    if (input.action === 'confirmCodPayment' && input.reason)
+      context.addIssue({
+        code: 'custom',
+        path: ['reason'],
+        message: 'Unexpected reason',
+      })
   })
 export const orderTransitionResponse = z.strictObject({
   data: z.strictObject({
@@ -288,6 +307,13 @@ export const orderTransitionResponse = z.strictObject({
     trackingNumber: z.string().nullable(),
   }),
   replayed: z.boolean(),
+})
+export const codReceiptsSummaryResponse = z.strictObject({
+  data: z.strictObject({
+    currency: z.literal('UAH'),
+    count: z.number().int().nonnegative(),
+    totalMinor: z.string().regex(/^\d+$/),
+  }),
 })
 export const checkoutReceiptDTO = z.strictObject({
   orderId: uuid,

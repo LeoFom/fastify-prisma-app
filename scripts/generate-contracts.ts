@@ -18,6 +18,7 @@ const schemas = {
   OrderDetailResponse: contract.orderDetailResponse,
   OrderTransitionInput: contract.orderTransitionInput,
   OrderTransitionResponse: contract.orderTransitionResponse,
+  CodReceiptsSummaryResponse: contract.codReceiptsSummaryResponse,
   OrderListQuery: contract.orderListQuery,
   AdminOrderListQuery: contract.adminOrderListQuery,
   Pagination: contract.page,
@@ -308,11 +309,25 @@ const document = {
         },
       },
     },
+    '/admin/cod-receipts/summary': {
+      get: {
+        operationId: 'getAdminCodReceiptsSummary',
+        description:
+          'Total confirmed COD receipts in UAH; pending and cancelled orders are excluded.',
+        security: [{ sessionCookie: [] }],
+        responses: {
+          '200': response('CodReceiptsSummaryResponse', 'Confirmed COD receipts summary'),
+          '401': errorResponse,
+          '403': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
     '/admin/orders/{id}/actions': {
       post: {
         operationId: 'transitionAdminOrder',
         description:
-          'Idempotent admin action with expected revision; cancellation releases stock once.',
+          'Idempotent admin action with expected revision; cancellation releases stock once, COD confirmation records full received amount.',
         security: [{ sessionCookie: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },

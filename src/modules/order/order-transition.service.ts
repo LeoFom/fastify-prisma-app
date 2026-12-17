@@ -4,6 +4,7 @@ import type { z } from 'zod'
 import { orderTransitionInput, orderTransitionResponse } from '../../contracts/v1/schema'
 import { prisma } from '../../config/prisma'
 import { DomainError } from '../../shared/http/errors'
+import { decimalToMinor } from '../../shared/money/money'
 
 type Input = z.infer<typeof orderTransitionInput>
 type Tx = Prisma.TransactionClient
@@ -23,6 +24,7 @@ function hashAction(orderId: string, actorId: string, input: Input) {
         input.expectedRevision,
         input.reason ?? null,
         input.trackingNumber ?? null,
+        input.amountMinor ?? null,
       ]),
     )
     .digest('hex')
@@ -93,10 +95,16 @@ export class OrderTransitionService {
                 ? 'Shipped'
                 : input.action === 'deliver' && order.status === 'Shipped'
                   ? 'Delivered'
-                  : null
+                  : input.action === 'confirmCodPayment' && order.status === 'Delivered'
+                    ? 'Delivered'
+                    : null
         if (!target) throw new DomainError(409, 'INVALID_TRANSITION', 'Action is not allowed')
+        if (input.action === 'confirmCodPayment') {
+          await this.confirmCodPayment(tx, orderId, actorId, actionHash, input, order)
+        }
         if (
           input.action !== 'cancel' &&
+          input.action !== 'confirmCodPayment' &&
           order.inventoryState !== (input.action === 'deliver' ? 'Committed' : 'Reserved')
         )
           throw new DomainError(409, 'INVALID_INVENTORY_STATE', 'Order inventory is not ready')
@@ -160,6 +168,51 @@ export class OrderTransitionService {
       }
       throw error
     }
+  }
+
+  private async confirmCodPayment(
+    tx: Tx,
+    orderId: string,
+    actorId: string,
+    actionHash: string,
+    input: Input,
+    order: { currency: string; totalAmount: Prisma.Decimal; inventoryState: string },
+  ) {
+    if (order.inventoryState !== 'Committed' || order.currency !== 'UAH')
+      throw new DomainError(409, 'COD_NOT_ELIGIBLE', 'Order is not eligible for COD confirmation')
+    const [locked] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "payments" WHERE "orderId" = ${orderId}::uuid FOR UPDATE
+    `
+    if (!locked) throw new DomainError(409, 'PAYMENT_MISSING', 'Payment record is missing')
+    const payment = await tx.payment.findUniqueOrThrow({ where: { orderId } })
+    const totalMinor = decimalToMinor(order.totalAmount)
+    if (
+      payment.method !== 'Cash' ||
+      payment.status !== 'Pending' ||
+      payment.paidAt !== null ||
+      payment.provider !== null ||
+      payment.transactionId !== null ||
+      decimalToMinor(payment.amount) !== totalMinor ||
+      input.amountMinor !== totalMinor
+    )
+      throw new DomainError(409, 'COD_AMOUNT_CONFLICT', 'COD payment or full amount does not match')
+    const recordedAt = new Date()
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: 'Paid', paidAt: recordedAt },
+    })
+    await tx.paymentEvent.create({
+      data: {
+        orderId,
+        paymentId: payment.id,
+        actorId,
+        operationId: input.operationId,
+        actionHash,
+        amountMinor: BigInt(totalMinor),
+        currency: 'UAH',
+        recordedAt,
+      },
+    })
   }
 
   private async release(
