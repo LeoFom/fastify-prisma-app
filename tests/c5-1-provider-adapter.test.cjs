@@ -89,6 +89,11 @@ test('C5.1 never treats provider errors or malformed data as an empty result', a
   })
   assert.equal(count, 1)
 
+  const warning = new NovaPoshtaProviderAdapter(key, async () =>
+    Response.json({ success: true, data: [], errors: [], warnings: ['synthetic warning'] }),
+  )
+  await assert.rejects(warning.getWarehouses(cityRef), { code: 'DELIVERY_PROVIDER_REJECTED' })
+
   const malformed = new NovaPoshtaProviderAdapter(key, async () => reply([{ Addresses: [{}] }]))
   await assert.rejects(malformed.searchSettlements('Київ'), {
     code: 'DELIVERY_PROVIDER_INVALID_RESPONSE',

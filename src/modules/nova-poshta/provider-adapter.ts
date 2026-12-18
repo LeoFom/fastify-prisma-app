@@ -135,7 +135,11 @@ export class NovaPoshtaProviderAdapter {
       }
       const parsed = envelope.safeParse(body)
       if (!parsed.success) throw invalidResponse()
-      if (!parsed.data.success)
+      if (
+        !parsed.data.success ||
+        (parsed.data.errors?.length ?? 0) > 0 ||
+        (parsed.data.warnings?.length ?? 0) > 0
+      )
         throw new DomainError(
           502,
           'DELIVERY_PROVIDER_REJECTED',
