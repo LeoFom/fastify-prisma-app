@@ -38,8 +38,10 @@ test('C5.1 normalizes settlement and warehouse fixtures without returning raw pr
         Description: 'Відділення №1',
         Number: '1',
         ShortAddress: 'Синтетична адреса',
-        CategoryOfWarehouse: 'Warehouse',
+        CategoryOfWarehouse: 'Branch',
         TypeOfWarehouse: 'type-ref-fixture',
+        WarehouseStatus: 'Working',
+        DenyToSelect: '0',
         UnusedProviderField: 'not exposed',
       },
     ])
@@ -61,8 +63,10 @@ test('C5.1 normalizes settlement and warehouse fixtures without returning raw pr
       label: 'Відділення №1',
       number: '1',
       shortAddress: 'Синтетична адреса',
-      categoryOfWarehouse: 'Warehouse',
+      categoryOfWarehouse: 'Branch',
       typeOfWarehouseRef: 'type-ref-fixture',
+      kind: 'np_warehouse',
+      selectable: true,
     },
   ])
   assert.deepEqual(
@@ -74,6 +78,29 @@ test('C5.1 normalizes settlement and warehouse fixtures without returning raw pr
   )
   assert.equal(calls[0].methodProperties.CityName, 'Синтетичне')
   assert.equal(calls[1].methodProperties.CityRef, cityRef)
+})
+
+test('C5.1 classifies only confirmed categories and fails closed for unavailable locations', async () => {
+  const rows = ['Postomat', 'DropOff', 'Branch', 'Branch'].map((category, index) => ({
+    Ref: `warehouse-${index}`,
+    CityRef: cityRef,
+    Description: `Синтетичне місце ${index}`,
+    Number: String(index + 1),
+    CategoryOfWarehouse: category,
+    WarehouseStatus: index === 2 ? 'Closed' : 'Working',
+    DenyToSelect: index === 3 ? '1' : '0',
+  }))
+  const adapter = new NovaPoshtaProviderAdapter(key, async () => reply(rows))
+  const warehouses = await adapter.getWarehouses(cityRef)
+  assert.deepEqual(
+    warehouses.map(({ kind, selectable }) => ({ kind, selectable })),
+    [
+      { kind: 'np_postomat', selectable: true },
+      { kind: null, selectable: false },
+      { kind: 'np_warehouse', selectable: false },
+      { kind: 'np_warehouse', selectable: false },
+    ],
+  )
 })
 
 test('C5.1 never treats provider errors or malformed data as an empty result', async () => {

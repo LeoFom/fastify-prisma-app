@@ -28,6 +28,8 @@ const warehouse = z.object({
   ShortAddress: z.string().nullish(),
   CategoryOfWarehouse: z.string().nullish(),
   TypeOfWarehouse: z.string().nullish(),
+  WarehouseStatus: z.string().nullish(),
+  DenyToSelect: z.string().nullish(),
 })
 
 export type ProviderCity = {
@@ -46,6 +48,8 @@ export type ProviderWarehouse = {
   shortAddress: string | null
   categoryOfWarehouse: string | null
   typeOfWarehouseRef: string | null
+  kind: 'np_warehouse' | 'np_postomat' | null
+  selectable: boolean
 }
 
 function unavailable() {
@@ -95,15 +99,25 @@ export class NovaPoshtaProviderAdapter {
     const data = await this.request('AddressGeneral', 'getWarehouses', { CityRef: ref })
     const parsed = z.array(warehouse).max(5_000).safeParse(data)
     if (!parsed.success || parsed.data.some((row) => row.CityRef !== ref)) throw invalidResponse()
-    return parsed.data.map((row) => ({
-      ref: row.Ref,
-      cityRef: row.CityRef,
-      label: row.Description,
-      number: row.Number,
-      shortAddress: row.ShortAddress ?? null,
-      categoryOfWarehouse: row.CategoryOfWarehouse ?? null,
-      typeOfWarehouseRef: row.TypeOfWarehouse ?? null,
-    }))
+    return parsed.data.map((row) => {
+      const kind =
+        row.CategoryOfWarehouse === 'Branch'
+          ? 'np_warehouse'
+          : row.CategoryOfWarehouse === 'Postomat'
+            ? 'np_postomat'
+            : null
+      return {
+        ref: row.Ref,
+        cityRef: row.CityRef,
+        label: row.Description,
+        number: row.Number,
+        shortAddress: row.ShortAddress ?? null,
+        categoryOfWarehouse: row.CategoryOfWarehouse ?? null,
+        typeOfWarehouseRef: row.TypeOfWarehouse ?? null,
+        kind,
+        selectable: kind !== null && row.WarehouseStatus === 'Working' && row.DenyToSelect === '0',
+      }
+    })
   }
 
   private async request(modelName: string, calledMethod: string, methodProperties: object) {
