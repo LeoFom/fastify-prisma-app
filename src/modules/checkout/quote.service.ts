@@ -9,24 +9,12 @@ import {
   type QuoteDTO,
   type QuoteRequest,
 } from '../../contracts/v1/schema'
+import { DeliveryLookupService, deliveryLookup } from '../nova-poshta/delivery-lookup.service'
 
 type Tx = Prisma.TransactionClient
 type CartRow = Prisma.CartItemGetPayload<{ include: { product: true } }>
 const chargeMode = 'recipient_pays_carrier' as const
 const quoteTtlMs = 10 * 60 * 1000
-
-// C5 replaces this fixture adapter with validated live Nova Poshta lookups.
-function testDelivery(input: QuoteRequest['delivery']) {
-  if (process.env.NODE_ENV !== 'test')
-    throw new DomainError(503, 'DELIVERY_UNAVAILABLE', 'Delivery validation is unavailable')
-  if (input.cityRef !== 'synthetic-city' || input.warehouseRef !== 'synthetic-warehouse')
-    throw new DomainError(400, 'INVALID_DELIVERY_REF', 'Unknown test delivery reference')
-  return quoteDeliveryDTO.parse({
-    ...input,
-    cityLabel: 'Synthetic city',
-    warehouseLabel: 'Synthetic warehouse',
-  })
-}
 
 function pricedLines(rows: CartRow[]): QuoteDTO['items'] {
   if (rows.length === 0) throw new DomainError(409, 'EMPTY_CART', 'Cart is empty')
@@ -99,10 +87,13 @@ async function cartRows(tx: Tx, userId: string) {
 }
 
 export class QuoteService {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly delivery: DeliveryLookupService = deliveryLookup,
+  ) {}
 
   async create(userId: string, input: QuoteRequest): Promise<QuoteDTO> {
-    const delivery = testDelivery(input.delivery) // No provider HTTP inside the DB transaction.
+    const delivery = quoteDeliveryDTO.parse(await this.delivery.validate(input.delivery))
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SET LOCAL lock_timeout = '1s'`

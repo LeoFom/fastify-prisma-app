@@ -6,7 +6,7 @@
     "description": "Versioned catalog, cart and test-only checkout contract. Live delivery validation is pending."
   },
   "servers": [{ "url": "/v1" }],
-  "x-contract-source-sha256": "4a2864b53a5b9400d3bc1dbe581298f9e4fd818f4f3bdc47ef30467d2be764ea",
+  "x-contract-source-sha256": "7ada5ff14490d55da98ed64141223a3050e8c57f8bf0d51aef987b495c1501ad",
   "components": {
     "securitySchemes": {
       "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "accessToken" }
@@ -3208,6 +3208,62 @@
         "required": ["method", "cityRef", "warehouseRef", "cityLabel", "warehouseLabel"],
         "additionalProperties": false
       },
+      "DeliveryCitiesResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "settlementRef": { "type": "string" },
+                "deliveryCityRef": { "type": ["string", "null"] },
+                "label": { "type": "string" },
+                "area": { "type": ["string", "null"] },
+                "region": { "type": ["string", "null"] }
+              },
+              "required": ["settlementRef", "deliveryCityRef", "label", "area", "region"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["data"],
+        "additionalProperties": false
+      },
+      "DeliveryWarehousesResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": { "type": "string" },
+                "cityRef": { "type": "string" },
+                "cityLabel": { "type": "string" },
+                "label": { "type": "string" },
+                "number": { "type": "string" },
+                "shortAddress": { "type": ["string", "null"] },
+                "kind": { "type": "string", "enum": ["np_warehouse", "np_postomat"] }
+              },
+              "required": [
+                "ref",
+                "cityRef",
+                "cityLabel",
+                "label",
+                "number",
+                "shortAddress",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["data"],
+        "additionalProperties": false
+      },
       "CheckoutCreateInput": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3439,6 +3495,70 @@
     }
   },
   "paths": {
+    "/delivery/cities": {
+      "get": {
+        "operationId": "searchDeliveryCities",
+        "description": "Search Nova Poshta settlements; DeliveryCity is the warehouse city reference.",
+        "parameters": [
+          { "name": "query", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized settlements",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeliveryCitiesResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "503": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          }
+        }
+      }
+    },
+    "/delivery/warehouses": {
+      "get": {
+        "operationId": "searchDeliveryWarehouses",
+        "description": "Selectable branches or postomats in one DeliveryCity, at most 50 results.",
+        "parameters": [
+          { "name": "cityRef", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "method", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "query", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized delivery locations",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeliveryWarehousesResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          },
+          "503": {
+            "description": "Structured error",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+            }
+          }
+        }
+      }
+    },
     "/products": {
       "get": {
         "operationId": "listProducts",
@@ -3706,7 +3826,7 @@
     "/checkout/quotes": {
       "post": {
         "operationId": "createCheckoutQuote",
-        "description": "Test delivery adapter only; production responds 503 until live validation exists.",
+        "description": "Server-priced quote after live delivery location validation.",
         "security": [{ "sessionCookie": [] }],
         "requestBody": {
           "required": true,
@@ -3796,7 +3916,7 @@
       },
       "post": {
         "operationId": "createOrder",
-        "description": "Atomic COD checkout; test delivery adapter only until live carrier validation ships.",
+        "description": "Atomic COD checkout after fresh delivery validation outside the stock transaction.",
         "security": [{ "sessionCookie": [] }],
         "parameters": [
           {

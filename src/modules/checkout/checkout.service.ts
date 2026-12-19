@@ -4,6 +4,7 @@ import { checkoutReceiptDTO, type CheckoutCreateInput } from '../../contracts/v1
 import { decimalToMinor } from '../../shared/money/money'
 import { DomainError } from '../../shared/http/errors'
 import { assertQuoteCurrentInTransaction } from './quote.service'
+import { DeliveryLookupService, deliveryLookup } from '../nova-poshta/delivery-lookup.service'
 
 type Tx = Prisma.TransactionClient
 type CheckoutHooks = { afterStockWrite?: () => Promise<void> }
@@ -115,6 +116,7 @@ export class CheckoutService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly hooks: CheckoutHooks = {},
+    private readonly delivery: DeliveryLookupService = deliveryLookup,
   ) {}
 
   async findRequest(userId: string, key: string) {
@@ -127,11 +129,21 @@ export class CheckoutService {
   }
 
   async create(userId: string, sessionEmail: string, input: CheckoutCreateInput, key: string) {
-    // Live delivery validation is C5. Never create a real order from the fixture adapter.
-    if (process.env.NODE_ENV !== 'test')
-      throw new DomainError(503, 'CHECKOUT_UNAVAILABLE', 'Checkout is unavailable')
     const email = (input.contact.email ?? sessionEmail).trim().toLowerCase()
     const hash = requestHash(input)
+    const priorRequest = await this.prisma.checkoutRequest.findUnique({
+      where: { userId_key: { userId, key } },
+    })
+    if (priorRequest) {
+      if (priorRequest.canonicalRequestHash !== hash)
+        throw new DomainError(409, 'IDEMPOTENCY_CONFLICT', 'Key was used for another request')
+      return {
+        receipt: await this.prisma.$transaction((tx) => receipt(tx, priorRequest.orderId), budget),
+        replayed: true,
+      }
+    }
+    // The provider lookup is outside the locked checkout transaction.
+    await this.delivery.validate(input.delivery)
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         return await this.prisma.$transaction(async (tx) => {

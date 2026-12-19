@@ -115,6 +115,30 @@ export const quoteDeliveryDTO = z.strictObject({
   cityLabel: z.string().min(1),
   warehouseLabel: z.string().min(1),
 })
+export const deliveryCitiesResponse = z.strictObject({
+  data: z.array(
+    z.strictObject({
+      settlementRef: z.string(),
+      deliveryCityRef: z.string().nullable(),
+      label: z.string(),
+      area: z.string().nullable(),
+      region: z.string().nullable(),
+    }),
+  ),
+})
+export const deliveryWarehousesResponse = z.strictObject({
+  data: z.array(
+    z.strictObject({
+      ref: z.string(),
+      cityRef: z.string(),
+      cityLabel: z.string(),
+      label: z.string(),
+      number: z.string(),
+      shortAddress: z.string().nullable(),
+      kind: z.enum(['np_warehouse', 'np_postomat']),
+    }),
+  ),
+})
 export const quoteRequest = z.strictObject({
   cartRevision: z.number().int().nonnegative(),
   delivery: z.strictObject({

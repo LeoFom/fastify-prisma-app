@@ -35,6 +35,7 @@ test('C5.1 normalizes settlement and warehouse fixtures without returning raw pr
       {
         Ref: 'warehouse-ref-fixture',
         CityRef: cityRef,
+        CityDescription: 'Синтетичне місто',
         Description: 'Відділення №1',
         Number: '1',
         ShortAddress: 'Синтетична адреса',
@@ -60,6 +61,7 @@ test('C5.1 normalizes settlement and warehouse fixtures without returning raw pr
     {
       ref: 'warehouse-ref-fixture',
       cityRef,
+      cityLabel: 'Синтетичне місто',
       label: 'Відділення №1',
       number: '1',
       shortAddress: 'Синтетична адреса',
@@ -84,6 +86,7 @@ test('C5.1 classifies only confirmed categories and fails closed for unavailable
   const rows = ['Postomat', 'DropOff', 'Branch', 'Branch'].map((category, index) => ({
     Ref: `warehouse-${index}`,
     CityRef: cityRef,
+    CityDescription: 'Синтетичне місто',
     Description: `Синтетичне місце ${index}`,
     Number: String(index + 1),
     CategoryOfWarehouse: category,

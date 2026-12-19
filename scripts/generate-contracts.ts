@@ -38,6 +38,8 @@ const schemas = {
   QuoteRequest: contract.quoteRequest,
   QuoteLineDTO: contract.quoteLineDTO,
   QuoteDeliveryDTO: contract.quoteDeliveryDTO,
+  DeliveryCitiesResponse: contract.deliveryCitiesResponse,
+  DeliveryWarehousesResponse: contract.deliveryWarehousesResponse,
   CheckoutCreateInput: contract.checkoutCreateInput,
   CheckoutReceiptDTO: contract.checkoutReceiptDTO,
   ProductQuery: contract.productQuery,
@@ -78,6 +80,35 @@ const document = {
     ),
   },
   paths: {
+    '/delivery/cities': {
+      get: {
+        operationId: 'searchDeliveryCities',
+        description:
+          'Search Nova Poshta settlements; DeliveryCity is the warehouse city reference.',
+        parameters: [{ name: 'query', in: 'query', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': response('DeliveryCitiesResponse', 'Normalized settlements'),
+          '400': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
+    '/delivery/warehouses': {
+      get: {
+        operationId: 'searchDeliveryWarehouses',
+        description: 'Selectable branches or postomats in one DeliveryCity, at most 50 results.',
+        parameters: [
+          { name: 'cityRef', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'method', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'query', in: 'query', schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': response('DeliveryWarehousesResponse', 'Normalized delivery locations'),
+          '400': errorResponse,
+          '503': errorResponse,
+        },
+      },
+    },
     '/products': {
       get: {
         operationId: 'listProducts',
@@ -192,8 +223,7 @@ const document = {
     '/checkout/quotes': {
       post: {
         operationId: 'createCheckoutQuote',
-        description:
-          'Test delivery adapter only; production responds 503 until live validation exists.',
+        description: 'Server-priced quote after live delivery location validation.',
         security: [{ sessionCookie: [] }],
         requestBody: {
           required: true,
@@ -228,7 +258,7 @@ const document = {
       post: {
         operationId: 'createOrder',
         description:
-          'Atomic COD checkout; test delivery adapter only until live carrier validation ships.',
+          'Atomic COD checkout after fresh delivery validation outside the stock transaction.',
         security: [{ sessionCookie: [] }],
         parameters: [
           {

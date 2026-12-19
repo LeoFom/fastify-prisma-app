@@ -23,6 +23,7 @@ const settlementData = z.object({ Addresses: z.array(settlement).max(100) })
 const warehouse = z.object({
   Ref: nonempty,
   CityRef: nonempty,
+  CityDescription: nonempty,
   Description: nonempty,
   Number: nonempty,
   ShortAddress: z.string().nullish(),
@@ -43,6 +44,7 @@ export type ProviderCity = {
 export type ProviderWarehouse = {
   ref: string
   cityRef: string
+  cityLabel: string
   label: string
   number: string
   shortAddress: string | null
@@ -97,7 +99,7 @@ export class NovaPoshtaProviderAdapter {
   async getWarehouses(cityRef: string): Promise<ProviderWarehouse[]> {
     const ref = nonempty.max(100).parse(cityRef)
     const data = await this.request('AddressGeneral', 'getWarehouses', { CityRef: ref })
-    const parsed = z.array(warehouse).max(5_000).safeParse(data)
+    const parsed = z.array(warehouse).max(20_000).safeParse(data)
     if (!parsed.success || parsed.data.some((row) => row.CityRef !== ref)) throw invalidResponse()
     return parsed.data.map((row) => {
       const kind =
@@ -109,6 +111,7 @@ export class NovaPoshtaProviderAdapter {
       return {
         ref: row.Ref,
         cityRef: row.CityRef,
+        cityLabel: row.CityDescription,
         label: row.Description,
         number: row.Number,
         shortAddress: row.ShortAddress ?? null,

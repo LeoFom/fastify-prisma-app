@@ -10,6 +10,7 @@ import { StockAdjustmentController } from '../../modules/product/stock-adjustmen
 import { CartRevisionService } from '../../modules/cart/cart-revision.service'
 import { QuoteService } from '../../modules/checkout/quote.service'
 import { CheckoutService } from '../../modules/checkout/checkout.service'
+import { deliveryLookup } from '../../modules/nova-poshta/delivery-lookup.service'
 import { OrderQueryController } from '../../modules/order/order-query.controller'
 import { OrderTransitionController } from '../../modules/order/order-transition.controller'
 import { productInclude, toProductDTO, toProfileDTO } from './mappers'
@@ -23,6 +24,8 @@ import {
   cartPatchInput,
   reservedCheckoutWrite,
   quoteRequest,
+  deliveryCitiesResponse,
+  deliveryWarehousesResponse,
 } from './schema'
 
 function fail(
@@ -124,6 +127,24 @@ export async function v1Routes(app: FastifyInstance) {
   app.get('/cart', { preHandler: authMiddleware }, async (request) =>
     carts.get(request.user.userId),
   )
+  app.get('/delivery/cities', async (request) => {
+    const { query } = z
+      .strictObject({ query: z.string().trim().min(2).max(100) })
+      .parse(request.query)
+    return deliveryCitiesResponse.parse({ data: await deliveryLookup.searchCities(query) })
+  })
+  app.get('/delivery/warehouses', async (request) => {
+    const { cityRef, method, query } = z
+      .strictObject({
+        cityRef: z.string().trim().min(1).max(100),
+        method: z.enum(['np_warehouse', 'np_postomat']),
+        query: z.string().trim().max(100).optional(),
+      })
+      .parse(request.query)
+    return deliveryWarehousesResponse.parse({
+      data: await deliveryLookup.listWarehouses(cityRef, method, query),
+    })
+  })
   app.post('/cart/items', { preHandler: authMiddleware }, async (request, reply) => {
     const input = reservedCartWrite.parse(request.body)
     const cart = await carts.add(
