@@ -142,7 +142,15 @@ export async function v1Routes(app: FastifyInstance) {
       })
       .parse(request.query)
     return deliveryWarehousesResponse.parse({
-      data: await deliveryLookup.listWarehouses(cityRef, method, query),
+      data: (await deliveryLookup.listWarehouses(cityRef, method, query)).map((row) => ({
+        ref: row.ref,
+        cityRef: row.cityRef,
+        cityLabel: row.cityLabel,
+        label: row.label,
+        number: row.number,
+        shortAddress: row.shortAddress,
+        kind: row.kind,
+      })),
     })
   })
   app.post('/cart/items', { preHandler: authMiddleware }, async (request, reply) => {
